@@ -15,6 +15,7 @@ import {
   FaExclamationTriangle,
   FaTimesCircle,
   FaChartBar,
+  FaBullhorn,
 } from "react-icons/fa";
 import "./Admin.css";
 
@@ -307,6 +308,129 @@ function Analytics({ token, onAuthError }) {
   );
 }
 
+/* ---------------------------------------------------------------- announcement */
+
+const ANN_LEVELS = [
+  { key: "info", label: "News" },
+  { key: "warn", label: "Heads-up" },
+  { key: "maint", label: "Maintenance" },
+];
+const ANN_HOURS = [
+  { h: 0, label: "Until I clear it" },
+  { h: 1, label: "1 hour" },
+  { h: 6, label: "6 hours" },
+  { h: 24, label: "1 day" },
+  { h: 168, label: "1 week" },
+];
+
+function Announcement({ token, onAuthError }) {
+  const [current, setCurrent] = useState(undefined);
+  const [text, setText] = useState("");
+  const [level, setLevel] = useState("info");
+  const [hours, setHours] = useState(24);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api("/api/admin/announcement", { token });
+      if (d.ok) {
+        setCurrent(d.announcement);
+        setError("");
+      } else setError(d.message);
+    } catch (err) {
+      if (err.status === 401) onAuthError();
+      else setError(err.message);
+    }
+  }, [token, onAuthError]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const send = async (method) => {
+    setBusy(true);
+    setError("");
+    setDone("");
+    try {
+      const d = await api("/api/admin/announcement", {
+        token,
+        method,
+        body: method === "POST" ? { text, level, hours } : undefined,
+      });
+      setCurrent(d.announcement || null);
+      if (method === "POST") setText("");
+      setDone(method === "POST" ? "Published. Players see it within about a minute." : "Announcement removed.");
+    } catch (err) {
+      if (err.status === 401) onAuthError();
+      else setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="adm-card">
+      <div className="adm-section-head">
+        <h2><FaBullhorn /> Announcement</h2>
+        <span className="adm-muted" style={{ margin: 0 }}>Shown in the game on the website and in the Android app</span>
+      </div>
+
+      {current ? (
+        <div className={`adm-ann adm-ann--${current.level}`}>
+          <div>
+            <small>
+              LIVE · {(ANN_LEVELS.find((l) => l.key === current.level) || ANN_LEVELS[0]).label} · since {fmtTime(current.at)}
+              {current.until ? ` · ends ${fmtTime(current.until)}` : " · until cleared"}
+            </small>
+            <p>{current.text}</p>
+          </div>
+          <button type="button" className="adm-btn adm-btn--stop" disabled={busy} onClick={() => send("DELETE")}>
+            Remove
+          </button>
+        </div>
+      ) : current === null ? (
+        <p className="adm-muted" style={{ marginTop: 0 }}>No announcement is live.</p>
+      ) : null}
+
+      <textarea
+        className="adm-ann-input"
+        rows={2}
+        maxLength={280}
+        placeholder="e.g. Servers restart tonight at 22:00 for an update, back in 10 minutes."
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="adm-ann-row">
+        <div className="adm-tabs">
+          {ANN_LEVELS.map((l) => (
+            <button key={l.key} type="button" className={level === l.key ? "on" : ""} onClick={() => setLevel(l.key)}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+        <select className="adm-ann-select" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+          {ANN_HOURS.map((o) => (
+            <option key={o.h} value={o.h}>{o.label}</option>
+          ))}
+        </select>
+        <span className="adm-muted" style={{ margin: 0 }}>{text.length}/280</span>
+        <button
+          type="button"
+          className="adm-btn adm-btn--primary"
+          disabled={busy || !text.trim()}
+          onClick={() => send("POST")}
+        >
+          {current ? "Replace" : "Publish"}
+        </button>
+      </div>
+      {error && <div className="adm-error">{error}</div>}
+      {done && <p className="adm-muted">{done}</p>}
+    </section>
+  );
+}
+
 /* ---------------------------------------------------------------- logs */
 
 function Logs({ token, onAuthError }) {
@@ -540,6 +664,8 @@ function Dashboard({ token, onLogout }) {
           </section>
         </div>
       )}
+
+      <Announcement token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
 
       <Analytics token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
 

@@ -35,6 +35,21 @@ let publicIp = null;
   } catch (e) { /* offline or blocked: friends can still use your IP manually */ }
 })();
 
+// ---------------------------------------------------------------- announcement (set from /admin)
+const ANN_FILE = path.join(__dirname, 'announcement.json');
+let announcement = null;
+try { announcement = JSON.parse(fs.readFileSync(ANN_FILE, 'utf8')); } catch (e) { /* none yet */ }
+function currentAnnouncement() {
+  if (announcement && announcement.until && Date.parse(announcement.until) < Date.now()) return null;
+  return announcement;
+}
+function setAnnouncement(a) {
+  announcement = a;
+  try { if (a) fs.writeFileSync(ANN_FILE, JSON.stringify(a)); else if (fs.existsSync(ANN_FILE)) fs.unlinkSync(ANN_FILE); } catch (e) { console.error('announcement save failed: ' + e.message); }
+}
+// Requests from this machine that did not come through Caddy (Caddy adds X-Forwarded-For).
+function isLocalReq(req) { return /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for']; }
+
 // ---------------------------------------------------------------- HTTP
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
@@ -50,9 +65,38 @@ const server = http.createServer((req, res) => {
     res.writeHead(204, { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end();
     return;
   }
+  if (url === '/announcement') {
+    // GET: anyone (the game on the website and in the app shows it).
+    // POST / DELETE: this machine only (the admin backend), same rule as /stats.
+    if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET' }); res.end(); return; }
+    if (req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ announcement: currentAnnouncement() }));
+      return;
+    }
+    if (!isLocalReq(req)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); return; }
+    if (req.method === 'DELETE') { setAnnouncement(null); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true,"announcement":null}'); return; }
+    if (req.method === 'POST') {
+      let raw = '';
+      req.on('data', (c) => { raw += c; if (raw.length > 8192) req.destroy(); });
+      req.on('end', () => {
+        let b = {}; try { b = JSON.parse(raw || '{}'); } catch (e) { /* bad JSON */ }
+        const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+        if (!text) { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end('{"ok":false,"message":"Write a message first."}'); return; }
+        const level = ['info', 'warn', 'maint'].includes(b.level) ? b.level : 'info';
+        const hours = Math.max(0, Math.min(24 * 30, Number(b.hours) || 0));
+        const a = { id: crypto.randomBytes(4).toString('hex'), text, level, at: new Date().toISOString(), until: hours ? new Date(Date.now() + hours * 3600e3).toISOString() : null };
+        setAnnouncement(a);
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, announcement: a }));
+      });
+      return;
+    }
+    res.writeHead(405, { 'Content-Type': 'text/plain' }); res.end('Method not allowed');
+    return;
+  }
   if (url === '/stats') {
     // Local only: the admin backend reads this on 127.0.0.1. Requests through Caddy carry X-Forwarded-For.
-    const local = /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'];
+    const local = isLocalReq(req);
     if (!local) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); return; }
     const days = {};
     for (const [k, d] of Object.entries(stats.days)) { const { _v, ...rest } = d; days[k] = rest; }

@@ -78,6 +78,7 @@ function useLobbies() {
     lobbies: [],
     players: 0,
     updated: null,
+    announcement: null,
   });
 
   const load = useCallback(async () => {
@@ -85,14 +86,22 @@ function useLobbies() {
       const res = await fetch(`${GAME_URL}/lobbies`, { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
+      let announcement = null;
+      try {
+        const a = await fetch(`${GAME_URL}/announcement`, { cache: "no-store" });
+        if (a.ok) announcement = (await a.json()).announcement || null;
+      } catch {
+        announcement = null;
+      }
       setState({
+        announcement,
         status: "online",
         lobbies: Array.isArray(data.lobbies) ? data.lobbies : [],
         players: data.players || 0,
         updated: new Date(),
       });
     } catch {
-      setState((s) => ({ ...s, status: "offline", lobbies: [], players: 0, updated: new Date() }));
+      setState((s) => ({ ...s, status: "offline", lobbies: [], players: 0, announcement: null, updated: new Date() }));
     }
   }, []);
 
@@ -123,7 +132,7 @@ function StatusPill({ status, players, lobbyCount }) {
 }
 
 function GamePage() {
-  const [{ status, lobbies, players }, reload] = useLobbies();
+  const [{ status, lobbies, players, announcement }, reload] = useLobbies();
 
   return (
     <Container fluid className="project-section game-page">
@@ -140,6 +149,12 @@ function GamePage() {
             nothing to install.
           </p>
           <StatusPill status={status} players={players} lobbyCount={lobbies.length} />
+          {announcement && (
+            <p className={`game-announcement game-announcement--${announcement.level}`}>
+              <b>{{ warn: "Heads-up", maint: "Maintenance" }[announcement.level] || "News"}</b>
+              {announcement.text}
+            </p>
+          )}
           <div className="game-cta">
             <a className="btn btn-primary game-btn" href={GAME_URL} target="_blank" rel="noopener noreferrer">
               <FaPlay /> Play now

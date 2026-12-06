@@ -125,6 +125,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#fff;borde
 .go-stat{padding:14px 10px;text-align:center;animation:rise .5s both}
 .go-stat small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.25em;color:var(--dim);margin-bottom:8px}
 .go-stat b{font-size:clamp(22px,3vw,30px);font-weight:800;color:#fff;text-shadow:0 0 12px rgba(0,240,255,.5)}
+.ad-row{display:none;margin-top:14px}.ad-row.show{display:flex}.btn.ad-gold{border-color:rgba(255,200,61,.7);background:linear-gradient(90deg,rgba(255,200,61,.22),rgba(255,138,31,.14));color:#fff4d6}.btn.ad-gold small,.btn.ad-alt small{display:block;font-size:9px;letter-spacing:.3em;opacity:.75;margin-top:3px}.btn.ad-alt{border-color:rgba(255,200,61,.35)}
+@media (max-height:520px){#scrOver .go-title{font-size:clamp(30px,7vh,48px)}#scrOver .subtitle{display:none}#scrOver .go-stats{margin:10px 0 4px;gap:8px}#scrOver .go-stat{padding:6px 8px}#scrOver .go-stat small{margin-bottom:2px}#scrOver .go-stat b{font-size:20px}#scrOver .go-record{height:16px;font-size:11px}#scrOver .ad-row{margin-top:6px}#scrOver .btn-row{margin-top:6px;gap:8px}#scrOver .btn{margin:0;padding:8px 16px}.btn.ad-gold small,.btn.ad-alt small{font-size:8px;margin-top:1px}}
 .go-record{height:20px;font-family:var(--mono);letter-spacing:.35em;font-size:13px;color:var(--gold);text-shadow:0 0 10px var(--gold);margin-top:6px}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;transition:opacity .5s}
@@ -198,6 +200,18 @@ body.paused #banner,body.paused .toast{animation-play-state:paused}
 .b-main{font-size:clamp(36px,7vw,80px);font-weight:900;font-style:italic;letter-spacing:.12em;color:#fff;text-shadow:0 0 20px var(--bc),0 0 50px var(--bc)}
 .b-sub{font-family:var(--mono);font-size:clamp(10px,1.3vw,13px);letter-spacing:.25em;color:#cfe0ff;margin:4px auto 0;max-width:min(860px,92vw);line-height:1.6}
 #banner::before,#banner::after{content:"";display:block;height:1px;width:min(600px,80vw);margin:10px auto;background:linear-gradient(90deg,transparent,var(--bc),transparent)}
+#sideFeed{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-shadow:0 0 6px #000,0 0 2px #000}
+#sideFeed div{background:rgba(5,5,12,.55);padding:2px 8px;border-bottom:1px solid currentColor;animation:sfIn .2s ease-out,sfOut .5s ease-in 2.1s forwards;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+@keyframes sfIn{from{opacity:0;transform:translateY(-6px)}}
+@keyframes sfOut{to{opacity:0}}
+body:not(.ingame) #sideFeed{display:none}
+#noticeBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:12px;width:min(760px,92vw);padding:8px 10px 8px 14px;background:rgba(6,4,16,.92);border:1px solid var(--nc,#00f0ff);box-shadow:0 0 18px -6px var(--nc,#00f0ff);font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;line-height:1.45;color:#e8f0ff;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);animation:sfIn .3s ease-out}
+#noticeBar.show{display:flex}
+#noticeBar b{color:var(--nc,#00f0ff);letter-spacing:.22em;font-size:10px;white-space:nowrap;text-shadow:0 0 8px var(--nc,#00f0ff)}
+#noticeBar span{flex:1;min-width:0;word-break:break-word}
+#noticeBar button{background:transparent;border:1px solid var(--nc,#00f0ff);color:#fff;font-family:var(--mono);font-size:10px;letter-spacing:.18em;padding:5px 9px;cursor:pointer;white-space:nowrap}
+body.touch #noticeBar{top:6px;font-size:10px;padding:6px 8px 6px 10px;gap:8px}
+body.touch #noticeBar b{font-size:8.5px}
 #toasts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:16;pointer-events:none}
 .toast{font-family:var(--mono);font-size:12px;letter-spacing:.25em;padding:8px 18px;background:rgba(8,10,22,.85);border:1px solid var(--tc,#00f0ff);color:#fff;text-shadow:0 0 8px var(--tc,#00f0ff);animation:toastAnim 2.8s ease both;white-space:nowrap}
 @keyframes toastAnim{0%{opacity:0;transform:translateY(16px)}10%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
@@ -376,8 +390,15 @@ body.touch .wslot canvas{width:26px;height:26px}
 body.touch .wslot.active{transform:translateY(-3px)}
 body.touch .pwbar{bottom:80px}
 body.touch .mp-offer{bottom:112px}
-body.touch #toasts{bottom:auto;top:96px}
-body.touch .scoreboard{top:84px;left:8px;transform:scale(.82);transform-origin:top left}
+body.touch #toasts{bottom:84px;top:auto;flex-direction:column-reverse}
+body.touch .scoreboard{top:84px;left:8px;transform:scale(.66);transform-origin:top left;opacity:.85}
+body.touch #banner{top:25%}
+body.touch .b-top{font-size:9px;letter-spacing:.35em}
+body.touch .b-main{font-size:clamp(18px,3.6vw,26px);letter-spacing:.08em;text-shadow:0 0 12px var(--bc)}
+body.touch .b-sub{font-size:8.5px;letter-spacing:.16em;max-width:70vw}
+body.touch #banner::before,body.touch #banner::after{margin:4px auto;width:min(360px,50vw)}
+body.touch .toast{font-size:9.5px;letter-spacing:.14em;padding:4px 10px;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+body.touch.p-down .mp-offer{display:none}
 body.touch .bossbar{top:58px;width:min(520px,52vw)}
 body.touch .tabstats{pointer-events:auto}
 body.touch .ts-panel{max-height:92vh;overflow:auto}
@@ -686,6 +707,8 @@ body.touch .menu-foot.touch-only{display:block}
         <div class="set-row"><label>SCREEN SHAKE</label><button class="chip-btn toggle" id="setShake">ON</button></div>
         <div class="set-row"><label>DAMAGE NUMBERS</label><button class="chip-btn toggle" id="setDmg">ON</button></div>
         <div class="set-row"><label>PARTICLES</label><button class="chip-btn toggle" id="setParticles">HIGH</button></div>
+        <div class="set-row"><label>PERFORMANCE MODE</label><button class="chip-btn toggle" id="setPerf">OFF</button></div>
+        <div class="set-row"><label>STREAK CALLOUTS</label><button class="chip-btn toggle" id="setCallouts">FULL</button></div>
         <div class="set-row"><label>AUTO-FIRE</label><button class="chip-btn toggle" id="setAuto">OFF</button></div>
         <h3 style="margin-top:8px">MOBILE / TOUCH</h3>
         <div class="set-row"><label>TOUCH CONTROLS</label><button class="chip-btn toggle" id="setTouch">AUTO</button></div>
@@ -852,6 +875,10 @@ body.touch .menu-foot.touch-only{display:block}
       <div class="go-stat panel" style="animation-delay:.7s"><small>LEVEL</small><b id="goLevel">1</b></div>
     </div>
     <div class="go-record" id="goRecord"></div>
+    <div class="btn-row ad-row" id="goAdRow">
+      <button class="btn ad-gold" id="btnOverRevive">&#9654; REVIVE<small>WATCH A SHORT AD · ONCE PER RUN</small></button>
+      <button class="btn ad-alt" id="btnOverBoost">&#9654; HEAD START<small>AD · RESTART WITH A FREE AUGMENT</small></button>
+    </div>
     <div class="btn-row">
       <button class="btn primary" id="btnOverRestart">RESTART</button>
       <button class="btn" id="btnOverMenu">MAIN MENU</button>
@@ -888,6 +915,11 @@ const Store = {
   set(k, v) { try { localStorage.setItem('neonrift_' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
 };
 const settings = Object.assign({ announcer: true, volume: 0.7, muted: false, music: true, shake: true, dmgNumbers: true, particles: 'high', autofire: false, difficulty: 'normal' }, Store.get('settings', {}));
+// Phones and tablets: lighter effects by default (players can switch PARTICLES back to HIGH in Settings).
+const LITE = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
+if (LITE && !('particles' in Store.get('settings', {}))) settings.particles = 'low';
+// Streak callouts (MULTI KILL, UNSTOPPABLE...): FULL = big banner/toasts, COMPACT = small lines under the wave counter, SOUND = voice only.
+if (!settings.callouts) settings.callouts = LITE ? 'sound' : 'full';
 const saveSettings = () => Store.set('settings', settings);
 let best = Object.assign({ wave: 0, time: 0, kills: 0 }, Store.get('best', {}));
 
@@ -1043,8 +1075,11 @@ const mouse = { x: 0, y: 0, down: false, wx: 0, wy: 0 };
 // =====================================================================
 const canvas = $('game'), ctx = canvas.getContext('2d');
 let W = 1, H = 1, DPR = 1, VS = 1, vigCanvas = null, redCanvas = null, scanPattern = null;
+// Performance mode: 1x resolution, fewer particles, no vignette, lighter 3D view, at most ~60 FPS.
+const particleQ = () => (settings.perf ? 0.25 : settings.particles === 'low' ? 0.4 : 1);
+function applyPerf() { Q = particleQ(); resize(); if (typeof TOUCH !== 'undefined' && TOUCH.on) stickVis(); }
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, document.body && document.body.classList.contains('touch') ? 1.5 : 2);
+  DPR = Math.min(window.devicePixelRatio || 1, settings.perf ? 1 : document.body && document.body.classList.contains('touch') ? 1.25 : 2);
   W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   VS = clamp(H / 860, 0.55, 1.35); if (W / VS < 1000) VS = W / 1000; VS = Math.max(0.4, VS);
@@ -1106,7 +1141,7 @@ const beams = new Pool(40, () => ({ x1: 0, y1: 0, x2: 0, y2: 0, life: 0, max: 1,
 const ghosts = new Pool(80, () => ({ x: 0, y: 0, ang: 0, life: 0, max: 1, kind: 0, color: '#fff', r: 10 }));
 const bolts = new Pool(60, () => ({ x1: 0, y1: 0, x2: 0, y2: 0, life: 0, color: '#fff' }));
 
-let Q = settings.particles === 'low' ? 0.4 : 1;
+let Q = particleQ();
 function part(x, y, vx, vy, life, size, color, type, drag) {
   const p = particles.getFast();
   p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.life = p.max = life; p.size = size; p.color = color; p.type = type; p.drag = drag; p.rot = Math.random() * TAU; p.vr = rand(-8, 8);
@@ -1484,7 +1519,7 @@ function resetRun(mode, map, diff, roster, myId) {
   Object.assign(G, { inRun: true, gpause: false, byHost: false, pressure: 1, prWant: 1, prTier: 0, prIdx: 1, prT: 0, mode, map, diff, time: 0, runTime: 0, wave: 0, waveState: 'intro', waveT: 2.4, waveTotal: 0, spawned: 0, killedWave: 0,
     spawnT: 0, isBoss: false, bossCount: 0, bossesDefeated: 0, kills: 0, boss: null, bossSpawnT: 0, addsBudget: 0,
     trauma: 0, flash: 0, flashColor: '#ffffff', hurtFlash: 0, warnT: 0, timeScale: 1, slowT: 0, deathT: 0, xpChain: 0, xpChainT: 0, orbCount: 0, alive: 0,
-    goAnim: 0, bossGhost: 1, scheduled: [], ambientT: 0, record: false, matchT: mode === 'pvp' ? PVP_TIME : mode === 'mix' ? MIX_TIME : 0, shardT: 1, ended: false, remainTxt: '' });
+    goAnim: 0, bossGhost: 1, scheduled: [], ambientT: 0, record: false, matchT: mode === 'pvp' ? PVP_TIME : mode === 'mix' ? MIX_TIME : 0, shardT: 1, ended: false, remainTxt: '', adRevived: false });
   G.fp = fp; G.baseMap = map; G.sector = 1; G.warpT = 0;
   G.themeIdx = (mode === 'pvp') ? MAP_ORDER.indexOf(map) % THEMES.length : 0;
   G.needMul = mode === 'coop' ? 1 + 0.25 * (Math.min(roster.length, 4) - 1) + 0.1 * Math.max(0, roster.length - 4) : 1;   // shared XP is generous, so co-op levels cost a bit more
@@ -1567,8 +1602,13 @@ function playEvent(a) {
     case 's': if (SFX[a[1]]) SFX[a[1]](a[2]); break;
     case 'sh': if (!a[2] || a[2] === myId()) shake(a[1]); break;
     case 'fl': if (!a[3] || a[3] === myId()) flash(a[1], a[2]); break;
-    case 'b': banner(a[1], a[2], a[3], a[4], a[5]); VOX.banner(a[1], a[2], a[3]); break;
-    case 't': if (!a[3] || a[3] === myId()) toast(a[1], a[2]); break;
+    case 'b':
+      if (TOUCH.on && / · ULTIMATE$/.test(a[1]) && !(P && a[1].indexOf(P.name + ' ') === 0)) { sideFeed(a[1].replace(' · ULTIMATE', '') + ' · ' + a[2], a[4]); break; }
+      banner(a[1], a[2], a[3], a[4], a[5]); VOX.banner(a[1], a[2], a[3]); break;
+    case 't':
+      if (a[3] && a[3] !== myId()) break;
+      if (P && typeof a[1] === 'string' && a[1].indexOf(P.name + ' IS DOWN') === 0) break;   // the big DOWN message already says it
+      toast(a[1], a[2]); break;
     case 'hurt': if (a[1] === myId()) { G.hurtFlash = 1; SFX.hurt(); flash(0.12, '#ff2040'); shake(0.35); } break;
     case 'shd': if (a[1] === myId()) { SFX.shieldHit(); shake(0.2); } break;
     case 'kb': if (NET.role === 'client' && a[1] === myId()) { P.vx += a[2]; P.vy += a[3]; } break;
@@ -1621,8 +1661,14 @@ function playEvent(a) {
     }
     case 'streak': {
       const [, id, text, n, glob] = a, pl = playerById(id), me = id === myId(), col = pl ? pl.color : C.gold;
-      if (me) { banner(n ? n + ' KILL CHAIN' : 'STREAK', text, '', C.gold, 1.6); SFX.levelUp(); shake(0.2); }
-      else toast((pl ? pl.name : '') + ' — ' + text, col);
+      const cm = settings.callouts || 'full';
+      if (cm === 'full') {
+        if (me) { banner(n ? n + ' KILL CHAIN' : 'STREAK', text, '', C.gold, 1.6); SFX.levelUp(); shake(0.2); }
+        else toast((pl ? pl.name : '') + ' — ' + text, col);
+      } else {
+        if (me) SFX.levelUp();
+        if (cm === 'side') sideFeed(me ? (n ? n + ' · ' : '') + text : (pl ? pl.name : '') + ' · ' + text, me ? C.gold : col);
+      }
       if (me || glob) VOX.say(text.toLowerCase() + '!', 'streak', 1200, true);
       break;
     }
@@ -1662,10 +1708,18 @@ function banner(top, main, sub, color, dur) {
   b.style.setProperty('--bc', color || C.cyan); b.classList.remove('play'); void b.offsetWidth;
   b.style.animationDuration = (dur || 2.4) + 's'; b.classList.add('play');
 }
+// Compact streak feed under the wave counter (STREAK CALLOUTS: COMPACT). At most 3 lines, each fades after ~2.6s.
+function sideFeed(text, color) {
+  let box = $('sideFeed');
+  if (!box) { box = document.createElement('div'); box.id = 'sideFeed'; document.body.appendChild(box); }
+  const d = document.createElement('div'); d.textContent = text; d.style.color = color || C.gold;
+  box.appendChild(d); while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => d.remove(), 2600);
+}
 function toast(text, color) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; t.style.setProperty('--tc', color || C.cyan);
   t.addEventListener('animationend', () => t.remove()); const box = $('toasts'); box.appendChild(t);
-  while (box.children.length > 4) box.firstChild.remove();
+  while (box.children.length > (TOUCH.on ? 2 : 4)) box.firstChild.remove();
 }
 
 // =====================================================================
@@ -4195,6 +4249,50 @@ function drawSlashes() {
 // before it loads, so multiplayer, the lobby list, invite links and stats point at the real server.
 const CFG = window.NEON_RIFT_CONFIG || {};
 const CFG_HTTP = CFG.server ? String(CFG.server).replace(/^ws:/, 'http:').replace(/^wss:/, 'https:').replace(/\/+$/, '') : '';
+// ----- announcement from /admin + "server offline" notice (menus only, never during a run) -----
+const NOTICE = { ann: null, offline: false, busy: false };
+const NOTICE_SCREENS = { menu: 1, mp: 1, lobby: 1, class: 1 };
+const NOTICE_LEVEL = { info: ['NEWS', '#00f0ff'], warn: ['HEADS-UP', '#ffc83d'], maint: ['MAINTENANCE', '#ff8a1f'] };
+function noticeBase() { return CFG_HTTP || (location.protocol.indexOf('http') === 0 ? location.origin : null); }
+function checkNotice() {
+  const base = noticeBase(); if (!base || NOTICE.busy) return;
+  NOTICE.busy = true;
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, to = setTimeout(() => ctl && ctl.abort(), 7000);
+  fetch(base + '/announcement', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+    .then(r => { if (r.status === 404) return { announcement: null }; if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => { NOTICE.offline = false; NOTICE.ann = d && d.announcement || null; })
+    .catch(() => { NOTICE.offline = true; })
+    .then(() => { clearTimeout(to); NOTICE.busy = false; renderNotice(); });
+}
+function renderNotice() {
+  let bar = document.getElementById('noticeBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'noticeBar'; document.body.appendChild(bar); }
+  const scr = typeof screens !== 'undefined' ? Object.keys(screens).find(k => screens[k].classList.contains('show')) : 'menu';
+  const ann = NOTICE.ann, seen = Store.get('annSeen', '');
+  let html = '', col = '#00f0ff';
+  if (NOTICE.offline) {
+    col = '#ff3355';
+    html = '<b>ONLINE UNAVAILABLE</b><span>Server offline. Solo still works. Try again in a few minutes or contact the admin (joomunmuddathir@gmail.com).</span><button data-n="retry">RETRY</button>';
+  } else if (ann && ann.id !== seen) {
+    const L = NOTICE_LEVEL[ann.level] || NOTICE_LEVEL.info; col = L[1];
+    html = '<b>' + L[0] + '</b><span></span><button data-n="close" aria-label="Dismiss">\u2715</button>';
+  }
+  const on = !!html && !!NOTICE_SCREENS[scr] && !G.inRun;
+  if (on && bar.dataset.k !== html + (ann ? ann.text : '')) {
+    bar.dataset.k = html + (ann ? ann.text : '');
+    bar.innerHTML = html; bar.style.setProperty('--nc', col);
+    const sp = bar.querySelector('span'); if (!NOTICE.offline && ann) sp.textContent = ann.text;
+    const btn = bar.querySelector('button');
+    btn.addEventListener('click', () => {
+      if (btn.dataset.n === 'retry') { btn.textContent = '...'; checkNotice(); }
+      else { Store.set('annSeen', ann.id); bar.dataset.k = ''; renderNotice(); }
+    });
+  }
+  bar.classList.toggle('show', on);
+}
+setTimeout(checkNotice, 800);
+setInterval(() => { if (!document.hidden && !G.inRun) checkNotice(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !G.inRun) checkNotice(); });
 function statPing(ev) {
   try {
     const base = CFG_HTTP || (location.protocol.indexOf('http') === 0 ? '' : null);
@@ -4675,14 +4773,16 @@ function drawScreenFx(inGame) {
     const ra = Math.max(G.hurtFlash * 0.8, low, warn, dead);
     if (ra > 0.01) { ctx.globalAlpha = Math.min(1, ra); ctx.drawImage(redCanvas, 0, 0, W, H); }
   }
-  ctx.globalAlpha = 1; ctx.drawImage(vigCanvas, 0, 0, W, H);
-  if (scanPattern) { ctx.globalAlpha = 0.08; ctx.fillStyle = scanPattern; ctx.fillRect(0, 0, W, H); }
+  ctx.globalAlpha = 1; if (!settings.perf) ctx.drawImage(vigCanvas, 0, 0, W, H);
+  if (scanPattern && !LITE) { ctx.globalAlpha = 0.08; ctx.fillStyle = scanPattern; ctx.fillRect(0, 0, W, H); }
   if (inGame && G.flash > 0.01) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(0.85, G.flash); ctx.fillStyle = G.flashColor; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   ctx.globalAlpha = 1;
-  if (inGame && !isAlive(P) && !G.ended) {
-    ctx.font = '900 ' + Math.round(clamp(W / 22, 26, 52)) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const pDown = inGame && !isAlive(P) && !G.ended;
+  if (pDown !== downCls) { downCls = pDown; document.body.classList.toggle('p-down', pDown); }
+  if (pDown) {
+    ctx.font = '900 ' + Math.round(TOUCH.on ? clamp(W / 42, 13, 20) : clamp(W / 22, 26, 52)) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const msg = P.state === 'dead' ? (pvpOn() ? 'RESPAWNING IN ' + Math.max(0, Math.ceil(P.respawnT)) : 'BLED OUT — YOU RETURN WHEN THE WAVE IS CLEARED') : (G.mode === 'coop' && players.some(isAlive) ? 'DOWN — REVIVE NEEDED · ' + Math.max(0, Math.ceil(P.bleedT)) + 's' : 'SIGNAL FADING');
-    ctx.fillStyle = '#ffffff'; ctx.shadowColor = C.red; ctx.shadowBlur = 20; ctx.fillText(msg, W / 2, H * 0.62); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff'; ctx.shadowColor = C.red; ctx.shadowBlur = 20; ctx.fillText(msg, W / 2, TOUCH.on ? H * 0.6 : H * 0.62); ctx.shadowBlur = 0;
   }
   if (inGame && state === 'playing' && isAlive(P) && (!TOUCH.on || TOUCH.reticle)) {
     const mx = mouse.x, my = mouse.y, r = 11 - (mouse.down ? 3 : 0) + P.recoil * 3;
@@ -5292,6 +5392,7 @@ function renderBuildPick(boxId, role, from) {
 // =====================================================================
 if (!settings.touch) settings.touch = 'auto';     // auto | on | off
 if (!settings.touchAim) settings.touchAim = 'assist'; // assist | auto
+let downCls = false;
 const TOUCH = { on: false, L: null, R: null, aim: 0, fire: false, mx: 0, my: 0, reticle: false, lastTap: 0 };
 const STICK_R = 62, DEAD = 0.18;
 const coarse = () => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } };
@@ -5768,7 +5869,7 @@ function rfRender() {
   const now = performance.now(), dt = Math.min(0.05, RF.last ? (now - RF.last) / 1000 : 0.016); RF.last = now;
   rfBuild();
   if (RF.locked && state !== 'playing') rfUnlock();
-  R3.resize(W, H, Math.min(DPR, TOUCH.on ? 1 : 1.5));
+  R3.resize(W, H, settings.perf ? 0.75 : Math.min(DPR, TOUCH.on ? 1 : 1.5));
   const al = isAlive(P), spd = Math.hypot(P.vx || 0, P.vy || 0), mv = clamp(spd / 260, 0, 1);
   RF.bob += dt * spd * 0.045;
   if (P.recoil > RF.lastRec + 0.05) { RF.vmK = 1; RF.vmF = 0.06; RF.kick += 0.006 + P.recoil * 0.008; } RF.lastRec = P.recoil;
@@ -6030,7 +6131,7 @@ function pickMp(i) {
 // SCREENS & STATE TRANSITIONS
 // =====================================================================
 const screens = { menu: $('scrMenu'), how: $('scrHow'), settings: $('scrSettings'), pause: $('scrPause'), level: $('scrLevel'), over: $('scrOver'), notes: $('scrNotes'), class: $('scrClass'), mp: $('scrMP'), lobby: $('scrLobby'), match: $('scrMatch'), builds: $('scrBuilds') };
-function showScreen(name) { for (const k in screens) screens[k].classList.toggle('show', k === name); }
+function showScreen(name) { for (const k in screens) screens[k].classList.toggle('show', k === name); renderNotice(); if (name === 'mp') checkNotice(); }
 function setBodyState() {
   document.body.classList.toggle('ingame', state === 'playing');
   document.body.classList.toggle('paused', state !== 'playing');
@@ -6143,7 +6244,7 @@ function showEnd(m) {
     $('btnOverRestart').textContent = NET.role === 'host' ? 'BACK TO LOBBY' : 'RESTART';
     $('btnOverRestart').style.display = NET.role === 'client' ? 'none' : '';
     $('btnOverMenu').textContent = isMP() ? 'LEAVE' : 'MAIN MENU';
-    SFX.gameOver(); showScreen('over'); VOX.say(m.mode === 'solo' ? 'Signal lost.' : 'Squad wiped. Mission failed.', 'end', 3000, true);
+    SFX.gameOver(); showScreen('over'); refreshAdRow(); VOX.say(m.mode === 'solo' ? 'Signal lost.' : 'Squad wiped. Mission failed.', 'end', 3000, true);
   } else {
     state = 'matchend'; setBodyState();
     const rows = m.rows.slice().sort((a, b) => m.mode === 'pvp' ? (b.kills - a.kills || a.deaths - b.deaths) : (b.score - a.score));
@@ -6165,7 +6266,39 @@ function showEnd(m) {
     showScreen('match');
   }
 }
+// ----- optional rewarded ads (Android app only: the app sets window.NEON_RIFT_REWARDS; the website has none) -----
+let rewBusy = false;
+function rewardReady(kind) { try { const r = window.NEON_RIFT_REWARDS; return !!(r && r.ready(kind)); } catch (e) { return false; } }
+function refreshAdRow() {
+  const solo = state === 'gameover' && G.mode === 'solo' && NET.role === 'none' && !rewBusy;
+  const rv = solo && !G.adRevived && rewardReady('revive'), bs = solo && rewardReady('boost');
+  $('btnOverRevive').style.display = rv ? '' : 'none'; $('btnOverBoost').style.display = bs ? '' : 'none';
+  $('goAdRow').classList.toggle('show', rv || bs);
+}
+function watchReward(kind, onReward) {
+  const r = window.NEON_RIFT_REWARDS; if (rewBusy || !r) return;
+  rewBusy = true; refreshAdRow();
+  Promise.resolve(r.watch(kind)).then(ok => { rewBusy = false; if (ok) onReward(); else { toast('AD SKIPPED — NO REWARD', C.org); refreshAdRow(); } })
+    .catch(() => { rewBusy = false; toast('AD NOT AVAILABLE RIGHT NOW', C.org); refreshAdRow(); });
+}
+function adRevive() {
+  if (state !== 'gameover' || G.mode !== 'solo' || G.adRevived) return;
+  const p = P;
+  Object.assign(G, { adRevived: true, ended: false, deathT: 0, slowT: 0, timeScale: 1, endStats: null });
+  p.state = 'alive'; p.hp = p.maxHp; p.shield = p.maxShield; p.iframes = 3; p.dashT = 0; p.bleedT = 0; p.reviveT = 0;
+  for (const b of ebullets.arr) b.active = false;
+  for (const e of query(p.x, p.y, 380)) { const dd = Math.sqrt(d2(e.x, e.y, p.x, p.y)) || 1; damageEnemy(e, 80 * p.S.dmgMul, false, (e.x - p.x) / dd * 700, (e.y - p.y) / dd * 700, p); }
+  state = 'playing'; showScreen(null); $('hud').classList.add('show'); setBodyState(); SFX.intensity(0.45);
+  ev(['fl', 0.8, C.gold, p.id]); ev(['sh', 0.7, p.id]); ev(['r', p.x, p.y, 380, C.gold, 0.7, 10]); ev(['bu', p.x, p.y, 40, C.gold, 100, 500, 0]);
+  ev(['b', 'SECOND CHANCE', 'SIGNAL RESTORED', 'FULL HEALTH · 3s SHIELD', C.gold, 2.2]); ev(['s', 'levelUp']); ev(['build', p.id]);
+  VOX.say('Signal restored.', 'end', 2000, true);
+}
+function adHeadStart() {
+  if (state !== 'gameover' || G.mode !== 'solo') return;
+  startSolo(); P.pending += 1; toast('HEAD START: FREE AUGMENT', C.gold);
+}
 function updateGameOverAnim(dt) {
+  refreshAdRow();
   if (!G.endStats) return;
   G.goAnim = Math.min(1, G.goAnim + dt / 1.4); const k = easeOut(G.goAnim), s = G.endStats;
   $('goTime').textContent = fmtTime(s.time * k); $('goKills').textContent = String(Math.round(s.kills * k));
@@ -6183,7 +6316,7 @@ function refreshSettings() {
   const v = $('setVolume'); v.value = Math.round(settings.volume * 100); v.style.setProperty('--v', v.value + '%');
   const tg = (id, on, a, b) => { const e = $(id); e.textContent = on ? (a || 'ON') : (b || 'OFF'); e.classList.toggle('on', on); };
   tg('setSound', !settings.muted); tg('setVox', settings.announcer); tg('setMusic', settings.music); tg('setShake', settings.shake); tg('setDmg', settings.dmgNumbers);
-  tg('setParticles', settings.particles === 'high', 'HIGH', 'LOW'); tg('setAuto', settings.autofire);
+  tg('setParticles', settings.particles === 'high', 'HIGH', 'LOW'); tg('setAuto', settings.autofire); tg('setPerf', !!settings.perf); tg('setCallouts', settings.callouts !== 'sound', settings.callouts === 'side' ? 'COMPACT' : 'FULL', 'SOUND ONLY');
   const st = $('setTouch'); st.textContent = (settings.touch || 'auto').toUpperCase() + (settings.touch === 'auto' ? (TOUCH.on ? ' · ON' : ' · OFF') : ''); st.classList.toggle('on', TOUCH.on);
   tg('setTouchAim', settings.touchAim === 'auto', 'AUTO-AIM', 'ASSIST');
 }
@@ -6314,6 +6447,8 @@ wireBtn('btnPauseSettings', () => openSettings('pause'));
 wireBtn('btnPauseMenu', toMenu);
 wireBtn('btnOverRestart', () => { if (NET.role === 'host') backToLobby(); else startSolo(); });
 wireBtn('btnOverMenu', toMenu);
+wireBtn('btnOverRevive', () => watchReward('revive', adRevive));
+wireBtn('btnOverBoost', () => watchReward('boost', adHeadStart));
 wireBtn('btnMatchLobby', backToLobby);
 wireBtn('btnMatchMenu', toMenu);
 wireBtn('btnHost', () => { goFullscreen(); netConnect('host'); });
@@ -6334,7 +6469,9 @@ const toggles = {
   setMusic: () => { settings.music = !settings.music; SFX.apply(); },
   setShake: () => { settings.shake = !settings.shake; },
   setDmg: () => { settings.dmgNumbers = !settings.dmgNumbers; },
-  setParticles: () => { settings.particles = settings.particles === 'high' ? 'low' : 'high'; Q = settings.particles === 'low' ? 0.4 : 1; },
+  setParticles: () => { settings.particles = settings.particles === 'high' ? 'low' : 'high'; Q = particleQ(); },
+  setPerf: () => { settings.perf = !settings.perf; settings.perfAuto = true; applyPerf(); },
+  setCallouts: () => { settings.callouts = { full: 'side', side: 'sound', sound: 'full' }[settings.callouts] || 'full'; },   // 'side' = COMPACT
   setAuto: () => { settings.autofire = !settings.autofire; },
   setTouch: () => { settings.touch = { auto: 'on', on: 'off', off: 'auto' }[settings.touch] || 'auto'; touchAutoDetect(); },
   setTouchAim: () => { settings.touchAim = settings.touchAim === 'auto' ? 'assist' : 'auto'; }
@@ -6399,11 +6536,26 @@ $('tabStats').addEventListener('click', () => { if (TOUCH.on) setTab(false); });
 // MAIN LOOP
 // =====================================================================
 let last = performance.now();
+// Phones only: if a run averages under ~42 FPS, switch performance mode on once (players can turn it off).
+const PERFW = { t: 0, n: 0 };
+function perfWatch(dt) {
+  if (!LITE || settings.perf || settings.perfAuto || state !== 'playing' || !(dt > 0)) { PERFW.t = PERFW.n = 0; return; }
+  PERFW.t += dt; PERFW.n++;
+  if (PERFW.t < 6) return;
+  const fps = PERFW.n / PERFW.t; PERFW.t = PERFW.n = 0;
+  if (fps < 42) {
+    settings.perf = true; settings.perfAuto = true; saveSettings(); applyPerf(); refreshSettings();
+    toast('PERFORMANCE MODE ON · CHANGE IT IN SETTINGS', C.cyan);
+  }
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  if (settings.perf && last && now - last < 1000 / 64) return;   // performance mode: at most ~60 FPS
+  const wall = Math.min(1, (now - last) / 1000);   // real time since the last frame (for the FPS check)
   let dt = (now - last) / 1000; last = now;
   if (!(dt > 0)) dt = 0; if (dt > 0.05) dt = 0.05;
   realTime += dt;
+  perfWatch(wall);
   if (luLock > 0) luLock -= dt;
   buildAutoTick(dt);
   if (G.inRun) {
@@ -6435,7 +6587,7 @@ window.NEON_RIFT_BACK = () => {
   return true;
 };
 // Read-only game state for the app shell (used to show ads on menus only, never during play).
-window.NEON_RIFT_STATE = () => ({ state, mp: isMP() || NET.role !== 'none', inRun: !!G.inRun });
+window.NEON_RIFT_STATE = () => ({ state, mp: isMP() || NET.role !== 'none', inRun: !!G.inRun, screen: Object.keys(screens).find(k => screens[k].classList.contains('show')) || '' });
 if (CFG.app) statPing('app');   // counts an app launch as a visit
 })();
 </script>

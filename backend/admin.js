@@ -81,6 +81,24 @@ function getJson(pathname) {
   });
 }
 
+// Sends JSON to the game server on this machine (used for the announcement).
+function sendJson(method, pathname, body) {
+  return new Promise((resolve) => {
+    const data = body ? JSON.stringify(body) : '';
+    const req = http.request({
+      host: '127.0.0.1', port: GAME_PORT, path: pathname, method, timeout: 3000,
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+    }, (res) => {
+      let raw = '';
+      res.on('data', (c) => { raw += c; });
+      res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(raw) }); } catch { resolve(null); } });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', () => resolve(null));
+    req.end(data);
+  });
+}
+
 // Connects to Caddy on this machine and reads each domain's certificate.
 function checkCert(servername) {
   return new Promise((resolve) => {
@@ -205,6 +223,25 @@ function registerAdminRoutes(app, { authRequired, log, getPublicIp }) {
       return res.json({ ok: false, message: 'No statistics yet: the game server is offline or still on the old version (restart NeonRift).' });
     }
     return res.json({ ok: true, ...data });
+  });
+
+  // Announcement shown in the game on the website and in the Android app (stored by the game server).
+  const OFFLINE = 'The game server is offline or on the old version: start or restart NeonRift first.';
+  app.get('/api/admin/announcement', authRequired, async (req, res) => {
+    const data = await getJson('/announcement');
+    if (!data) return res.json({ ok: false, message: OFFLINE });
+    return res.json({ ok: true, announcement: data.announcement || null });
+  });
+  app.post('/api/admin/announcement', authRequired, async (req, res) => {
+    const { text, level, hours } = req.body || {};
+    const r = await sendJson('POST', '/announcement', { text, level, hours });
+    if (!r) return res.status(503).json({ ok: false, message: OFFLINE });
+    return res.status(r.status === 200 ? 200 : 400).json(r.data);
+  });
+  app.delete('/api/admin/announcement', authRequired, async (req, res) => {
+    const r = await sendJson('DELETE', '/announcement');
+    if (!r) return res.status(503).json({ ok: false, message: OFFLINE });
+    return res.json(r.data);
   });
 
   app.get('/api/admin/logs/:name', authRequired, (req, res) => {

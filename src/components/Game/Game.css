@@ -319,3 +319,28 @@
 .game-privacy a {
   color: var(--accent);
 }
+
+/* announcement published from /admin */
+.game-announcement {
+  display: flex;
+  gap: 0.7rem;
+  align-items: baseline;
+  margin: 0.9rem 0 0;
+  padding: 0.65rem 0.95rem;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(0, 240, 255, 0.55);
+  background: rgba(0, 240, 255, 0.08);
+  font-size: 0.95rem;
+  max-width: 640px;
+}
+.game-announcement b {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #00f0ff;
+  white-space: nowrap;
+}
+.game-announcement--warn { border-color: rgba(255, 200, 61, 0.6); background: rgba(255, 200, 61, 0.08); }
+.game-announcement--warn b { color: #ffc83d; }
+.game-announcement--maint { border-color: rgba(255, 138, 31, 0.65); background: rgba(255, 138, 31, 0.08); }
+.game-announcement--maint b { color: #ff8a1f; }
