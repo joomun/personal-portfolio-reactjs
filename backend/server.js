@@ -9,7 +9,11 @@ const https = require('https');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
+const { registerAdminRoutes } = require('./admin');
+
 const app = express();
+// Caddy runs on this machine and forwards the real visitor IP; trust only that local proxy.
+app.set('trust proxy', 'loopback');
 const logDir = path.join(__dirname, 'logs');
 const logFile = path.join(logDir, 'backend.log');
 const PORT = process.env.PORT || 4000;
@@ -174,9 +178,35 @@ app.get('/api/health-auth', authRequired, (req, res) => {
   });
 });
 
+// Brute-force protection: 8 failed logins from one IP locks it out for 15 minutes.
+const loginFailures = new Map();
+const MAX_LOGIN_FAILURES = 8;
+const LOCKOUT_MS = 15 * 60 * 1000;
+
+function loginLocked(ip) {
+  const entry = loginFailures.get(ip);
+  if (!entry) return 0;
+  if (entry.until && entry.until > Date.now()) return Math.ceil((entry.until - Date.now()) / 60000);
+  if (entry.until) loginFailures.delete(ip);
+  return 0;
+}
+
+function recordLoginFailure(ip) {
+  const entry = loginFailures.get(ip) || { count: 0, until: 0 };
+  entry.count += 1;
+  if (entry.count >= MAX_LOGIN_FAILURES) entry.until = Date.now() + LOCKOUT_MS;
+  loginFailures.set(ip, entry);
+  F_PrintWarning(`[login] failed attempt ${entry.count} from ${ip}`);
+}
+
 app.post('/api/login', (req, res) => {
   const username = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
+  const lockedMinutes = loginLocked(req.ip);
+
+  if (lockedMinutes) {
+    return res.status(429).json({ ok: false, message: `Too many failed attempts. Try again in ${lockedMinutes} minute(s).` });
+  }
 
   if (!APP_PASSWORD_HASH) {
     return res.status(500).json({
@@ -189,15 +219,15 @@ app.post('/api/login', (req, res) => {
     return res.status(400).json({ ok: false, message: 'Username and password are required.' });
   }
 
-  if (username !== APP_USER) {
-    return res.status(401).json({ ok: false, message: 'Invalid credentials.' });
-  }
-
-  const isValid = bcrypt.compareSync(password, APP_PASSWORD_HASH);
+  const isValid = username === APP_USER && bcrypt.compareSync(password, APP_PASSWORD_HASH);
 
   if (!isValid) {
+    recordLoginFailure(req.ip);
     return res.status(401).json({ ok: false, message: 'Invalid credentials.' });
   }
+
+  loginFailures.delete(req.ip);
+  F_PrintLog(`[login] ${APP_USER} signed in from ${req.ip}`);
 
   const token = jwt.sign({ username: APP_USER }, JWT_SECRET, { expiresIn: '8h' });
 
@@ -267,6 +297,12 @@ app.get('/api/ping', authRequired, (req, res) => {
       message: 'Ping successful.',
     });
   });
+});
+
+registerAdminRoutes(app, {
+  authRequired,
+  log: F_PrintLog,
+  getPublicIp: () => currentPublicIp,
 });
 
 const server = app.listen(PORT, () => {

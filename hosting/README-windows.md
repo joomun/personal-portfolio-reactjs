@@ -46,3 +46,16 @@ in Task Scheduler under the **Hosting** folder, and the logs are in `hosting\log
   outside visitors can't reach you. Use Cloudflare Tunnel instead.
 - **Some home routers can't loop back** to your own public address. In that case, test from your
   phone on mobile data.
+
+## Admin central
+
+Open https://www.noorpersonalspace.africa/admin and sign in with the backend user
+(`APP_USER` and the password whose hash is in `backend\.env`). From there you can see each service's
+status, uptime and memory, check the game lobbies, HTTPS certificates and DuckDNS, read logs,
+and start, stop or restart services.
+
+Stopping the Backend or Caddy is not offered, because that would also take the admin page offline;
+restarting them is fine (they come back in a few seconds). The same controls work by hand:
+`.\service-control.ps1` (status as JSON) or `.\service-control.ps1 -Action restart -Name NeonRift`.
+
+Eight wrong passwords from one IP lock that IP out for 15 minutes.

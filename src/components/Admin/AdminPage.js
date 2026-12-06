@@ -1,0 +1,485 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Container } from "react-bootstrap";
+import {
+  FaServer,
+  FaGamepad,
+  FaLock,
+  FaGlobe,
+  FaSyncAlt,
+  FaPlay,
+  FaStop,
+  FaRedo,
+  FaSignOutAlt,
+  FaTerminal,
+  FaCheckCircle,
+  FaExclamationTriangle,
+  FaTimesCircle,
+} from "react-icons/fa";
+import "./Admin.css";
+
+const API = (() => {
+  if (process.env.REACT_APP_BACKEND_URL) return process.env.REACT_APP_BACKEND_URL.replace(/\/$/, "");
+  if (typeof window !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) {
+    return "http://localhost:4000";
+  }
+  return "https://api.noorpersonalspace.africa";
+})();
+const TOKEN_KEY = "admin-token";
+const REFRESH_MS = 5000;
+
+const SERVICE_INFO = {
+  Backend: { icon: <FaServer />, label: "Backend API", desc: "This admin API and the IP monitor · port 4000" },
+  NeonRift: { icon: <FaGamepad />, label: "NEON RIFT server", desc: "Game page and lobby relay · port 8080" },
+  Caddy: { icon: <FaLock />, label: "Caddy (HTTPS)", desc: "Certificates and routing for api.* and game.* · ports 80/443" },
+  DuckDNS: { icon: <FaGlobe />, label: "DuckDNS updater", desc: "Keeps the domain on your home IP · every 5 minutes" },
+};
+
+const MODE_NAMES = { coop: "Co-op", pvp: "Deathmatch", fps: "Rift FPS", mix: "Rift Royale" };
+
+const ACTION_INFO = {
+  start: { icon: <FaPlay />, label: "Start", confirm: null },
+  stop: { icon: <FaStop />, label: "Stop", confirm: "Stop {name}? Players in a lobby will be disconnected." },
+  restart: { icon: <FaRedo />, label: "Restart", confirm: "Restart {name}? It will be offline for a few seconds." },
+};
+
+function since(iso) {
+  if (!iso) return "—";
+  const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`;
+}
+
+function fmtTime(iso) {
+  return iso ? new Date(iso).toLocaleString() : "—";
+}
+
+async function api(path, { token, method = "GET", body } = {}) {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    const err = new Error(data.message || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function Pill({ tone, children }) {
+  const Icon = tone === "ok" ? FaCheckCircle : tone === "warn" ? FaExclamationTriangle : FaTimesCircle;
+  return (
+    <span className={`adm-pill adm-pill--${tone}`}>
+      <Icon /> {children}
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------------- login */
+
+function Login({ onLogin }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const data = await api("/api/login", { method: "POST", body: { username, password } });
+      onLogin(data.token);
+    } catch (err) {
+      setError(err.message === "Failed to fetch" ? "Cannot reach the backend. Is the PC on?" : err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="adm-login adm-card" onSubmit={submit}>
+      <div className="adm-login-icon">
+        <FaLock />
+      </div>
+      <h1>Admin central</h1>
+      <p>Sign in to monitor and control the game host.</p>
+      <label>
+        Username
+        <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
+      </label>
+      <label>
+        Password
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          required
+        />
+      </label>
+      {error && <div className="adm-error">{error}</div>}
+      <button className="adm-btn adm-btn--primary" type="submit" disabled={busy}>
+        {busy ? "Signing in..." : "Sign in"}
+      </button>
+    </form>
+  );
+}
+
+/* ---------------------------------------------------------------- service card */
+
+function ServiceCard({ svc, allowed, pending, onAction }) {
+  const info = SERVICE_INFO[svc.name] || { label: svc.name, desc: "" };
+  const isJob = svc.name === "DuckDNS";
+  let tone = "bad";
+  let label = "Stopped";
+  if (!svc.installed) label = "Not installed";
+  else if (isJob) {
+    if (svc.taskState === "Disabled") label = "Paused";
+    else if (svc.running) { tone = "ok"; label = "Healthy"; }
+    else { tone = "warn"; label = `Last run failed (${svc.lastResult})`; }
+  } else if (svc.running) { tone = "ok"; label = "Running"; }
+  else if (svc.taskState === "Running") { tone = "warn"; label = "Restarting"; }
+
+  return (
+    <div className="adm-card adm-svc">
+      <div className="adm-svc-head">
+        <div className="adm-svc-icon">{info.icon}</div>
+        <div className="adm-svc-title">
+          <h3>{info.label}</h3>
+          <Pill tone={tone}>{label}</Pill>
+        </div>
+      </div>
+      <small className="adm-svc-desc">{info.desc}</small>
+
+      <dl className="adm-stats">
+        {isJob ? (
+          <>
+            <div><dt>Last run</dt><dd>{fmtTime(svc.lastRun)}</dd></div>
+            <div><dt>Next run</dt><dd>{fmtTime(svc.nextRun)}</dd></div>
+          </>
+        ) : (
+          <>
+            <div><dt>Uptime</dt><dd>{svc.running ? since(svc.started) : "—"}</dd></div>
+            <div><dt>Memory</dt><dd>{svc.memoryMB != null ? `${svc.memoryMB} MB` : "—"}</dd></div>
+            <div><dt>PID</dt><dd>{svc.pid || "—"}</dd></div>
+          </>
+        )}
+      </dl>
+
+      <div className="adm-actions">
+        {(allowed || []).map((a) => (
+          <button
+            key={a}
+            type="button"
+            className={`adm-btn adm-btn--${a}`}
+            disabled={!!pending}
+            onClick={() => onAction(svc.name, a)}
+          >
+            {pending === a ? <FaSyncAlt className="adm-spin" /> : ACTION_INFO[a].icon}
+            {isJob && a === "start" ? "Update now" : isJob && a === "stop" ? "Pause" : ACTION_INFO[a].label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- logs */
+
+function Logs({ token, onAuthError }) {
+  const [name, setName] = useState("NeonRift");
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      setData(await api(`/api/admin/logs/${name}?lines=150`, { token }));
+    } catch (err) {
+      if (err.status === 401) onAuthError();
+      else setError(err.message);
+    }
+  }, [name, token, onAuthError]);
+
+  useEffect(() => {
+    setData(null);
+    load();
+  }, [load]);
+
+  return (
+    <section className="adm-card">
+      <div className="adm-section-head">
+        <h2><FaTerminal /> Logs</h2>
+        <div className="adm-tabs">
+          {Object.keys(SERVICE_INFO).map((n) => (
+            <button key={n} type="button" className={n === name ? "on" : ""} onClick={() => setName(n)}>
+              {n}
+            </button>
+          ))}
+          <button type="button" onClick={load} aria-label="Reload logs"><FaSyncAlt /></button>
+        </div>
+      </div>
+      {error && <div className="adm-error">{error}</div>}
+      {data &&
+        Object.entries(data.files).map(([key, f]) => (
+          <div key={key} className="adm-log">
+            <div className="adm-log-head">
+              <b>{key}</b>
+              <small>{f.exists ? `updated ${since(f.updated)} ago` : "no file yet"}</small>
+            </div>
+            <pre>{f.lines.length ? f.lines.join("\n") : "(empty)"}</pre>
+          </div>
+        ))}
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- page */
+
+function Dashboard({ token, onLogout }) {
+  const [status, setStatus] = useState(null);
+  const [error, setError] = useState("");
+  const [auto, setAuto] = useState(true);
+  const [pending, setPending] = useState({});
+  const [notice, setNotice] = useState(null);
+  const timers = useRef([]);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await api("/api/admin/status", { token });
+      setStatus(data);
+      setError("");
+    } catch (err) {
+      if (err.status === 401) onLogout("Your session expired. Please sign in again.");
+      else setError(err.message === "Failed to fetch" ? "Cannot reach the backend (it may be restarting, or the PC is off)." : err.message);
+    }
+  }, [token, onLogout]);
+
+  useEffect(() => {
+    load();
+    if (!auto) return undefined;
+    const t = setInterval(() => {
+      if (!document.hidden) load();
+    }, REFRESH_MS);
+    return () => clearInterval(t);
+  }, [load, auto]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const runAction = async (name, action) => {
+    const confirmText = ACTION_INFO[action].confirm;
+    if (confirmText && !window.confirm(confirmText.replace("{name}", SERVICE_INFO[name].label))) return;
+    setPending((p) => ({ ...p, [name]: action }));
+    try {
+      const res = await api(`/api/admin/services/${name}/${action}`, { token, method: "POST" });
+      setNotice({ tone: "ok", text: res.message || "Done." });
+    } catch (err) {
+      if (err.status === 401) return onLogout("Your session expired. Please sign in again.");
+      setNotice({ tone: "bad", text: err.message });
+    } finally {
+      setPending((p) => ({ ...p, [name]: null }));
+      [1500, 6000, 11000].forEach((ms) => timers.current.push(setTimeout(load, ms)));
+    }
+    return undefined;
+  };
+
+  const services = (status && status.services) || [];
+  const checks = (status && status.checks) || {};
+  const game = checks.game || {};
+  const duck = checks.duckdns || {};
+  const certs = checks.certs || [];
+
+  const problems = [];
+  services.forEach((s) => {
+    if (!s.installed) problems.push(`${s.name} is not installed`);
+    else if (s.name !== "DuckDNS" && !s.running) problems.push(`${s.name} is not running`);
+    else if (s.name === "DuckDNS" && !s.running) problems.push("DuckDNS updates are failing or paused");
+  });
+  if (status && !game.ok) problems.push("Game server is not answering");
+  certs.forEach((c) => {
+    if (!c.ok) problems.push(`HTTPS check failed for ${c.domain}`);
+    else if (c.daysLeft != null && c.daysLeft < 10) problems.push(`Certificate for ${c.domain} expires in ${c.daysLeft} days`);
+  });
+  if (status && duck.publicIp && duck.resolvedIp && !duck.match) problems.push("DuckDNS points to an old IP");
+
+  return (
+    <>
+      <header className="adm-top">
+        <div>
+          <span className="adm-eyebrow">~/ admin</span>
+          <h1>Admin central</h1>
+          <p className="adm-sub">
+            Game host status{status ? ` · checked ${new Date(status.time).toLocaleTimeString()}` : ""}
+            {status && status.host.publicIp ? ` · public IP ${status.host.publicIp}` : ""}
+          </p>
+        </div>
+        <div className="adm-top-actions">
+          <label className="adm-toggle">
+            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto-refresh
+          </label>
+          <button type="button" className="adm-btn" onClick={load}><FaSyncAlt /> Refresh</button>
+          <button type="button" className="adm-btn" onClick={() => onLogout()}><FaSignOutAlt /> Sign out</button>
+        </div>
+      </header>
+
+      {error && <div className="adm-banner adm-banner--bad">{error}</div>}
+      {status && status.serviceError && <div className="adm-banner adm-banner--warn">{status.serviceError}</div>}
+      {status && !error && (
+        <div className={`adm-banner adm-banner--${problems.length ? "warn" : "ok"}`}>
+          {problems.length ? (
+            <>
+              <b>{problems.length} issue{problems.length > 1 ? "s" : ""}:</b> {problems.join(" · ")}
+            </>
+          ) : (
+            <>
+              <FaCheckCircle /> All systems operational
+            </>
+          )}
+        </div>
+      )}
+      {notice && (
+        <div className={`adm-banner adm-banner--${notice.tone}`} onClick={() => setNotice(null)} role="status">
+          {notice.text}
+        </div>
+      )}
+
+      {!status && !error && <p className="adm-muted">Loading status...</p>}
+
+      <div className="adm-grid">
+        {services.map((s) => (
+          <ServiceCard
+            key={s.name}
+            svc={s}
+            allowed={status.allowed[s.name]}
+            pending={pending[s.name]}
+            onAction={runAction}
+          />
+        ))}
+      </div>
+
+      {status && (
+        <div className="adm-grid adm-grid--checks">
+          <section className="adm-card">
+            <h2><FaGamepad /> Game server</h2>
+            {game.ok ? (
+              <>
+                <Pill tone="ok">Answering</Pill>
+                <p className="adm-big">
+                  {game.players} <small>players</small> · {game.lobbies} <small>lobbies</small>
+                </p>
+                {game.list && game.list.length > 0 && (
+                  <ul className="adm-lobbies">
+                    {game.list.map((l) => (
+                      <li key={l.code}>
+                        <code>{l.code}</code> {l.host} <small>{MODE_NAMES[l.mode] || l.mode}{l.playing ? " · in match" : ""}</small>
+                        <span>{l.players}/{l.max}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <>
+                <Pill tone="bad">Not answering</Pill>
+                <p className="adm-muted">{game.error}</p>
+              </>
+            )}
+          </section>
+
+          <section className="adm-card">
+            <h2><FaLock /> HTTPS certificates</h2>
+            {certs.map((c) => (
+              <div key={c.domain} className="adm-row">
+                <span>{c.domain}</span>
+                {c.ok ? (
+                  <Pill tone={c.daysLeft < 10 ? "warn" : "ok"}>{c.daysLeft} days left</Pill>
+                ) : (
+                  <Pill tone="bad">{c.error || "No certificate"}</Pill>
+                )}
+              </div>
+            ))}
+            <div className="adm-row">
+              <span>Port 80 (HTTP → HTTPS)</span>
+              <Pill tone={checks.port80 ? "ok" : "bad"}>{checks.port80 ? "Open" : "Closed"}</Pill>
+            </div>
+            <p className="adm-muted">Caddy renews certificates automatically about 30 days before they expire.</p>
+          </section>
+
+          <section className="adm-card">
+            <h2><FaGlobe /> Dynamic DNS</h2>
+            <div className="adm-row"><span>Public IP (this PC)</span><code>{duck.publicIp || "—"}</code></div>
+            <div className="adm-row"><span>{duck.host}</span><code>{duck.resolvedIp || "—"}</code></div>
+            <div className="adm-row">
+              <span>Match</span>
+              <Pill tone={duck.match ? "ok" : "warn"}>{duck.match ? "Up to date" : "Waiting for update"}</Pill>
+            </div>
+            {duck.lastLog && <p className="adm-muted">Last update: {duck.lastLog}</p>}
+          </section>
+        </div>
+      )}
+
+      <Logs token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
+    </>
+  );
+}
+
+function AdminPage() {
+  const [token, setToken] = useState(() => {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
+  const [message, setMessage] = useState("");
+
+  const login = (t) => {
+    try {
+      localStorage.setItem(TOKEN_KEY, t);
+    } catch {
+      /* private mode: keep it in memory only */
+    }
+    setMessage("");
+    setToken(t);
+  };
+
+  const logout = useCallback((why) => {
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      /* ignore */
+    }
+    setMessage(typeof why === "string" ? why : "");
+    setToken("");
+  }, []);
+
+  return (
+    <Container fluid className="admin-page">
+      <Container className="adm-inner">
+        {token ? (
+          <Dashboard token={token} onLogout={logout} />
+        ) : (
+          <>
+            {message && <div className="adm-banner adm-banner--warn adm-narrow">{message}</div>}
+            <Login onLogin={login} />
+          </>
+        )}
+      </Container>
+    </Container>
+  );
+}
+
+export default AdminPage;
