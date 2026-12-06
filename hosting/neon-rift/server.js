@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = parseInt(process.argv[2] || process.env.PORT || '8080', 10);
 const GAME_FILE = path.join(__dirname, 'neon_rift.html');
@@ -103,6 +104,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify({
       since: stats.since, today: dayKey(), totals: stats.totals, peak: stats.peak, days,
+      traffic: { sentMB: +(netBytes.sent / 1048576).toFixed(1), uncompressedMB: +(netBytes.raw / 1048576).toFixed(1) },
       live: { players: [...clients.values()].filter(x => x.role).length, lobbies: rooms.size, playing: [...rooms.values()].filter(r => r.playing).length },
     }));
     return;
@@ -191,9 +193,18 @@ server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'];
   if (!key || (req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  // Compression (permessage-deflate): browsers offer it; game snapshots are JSON and shrink 3-5x,
+  // which matters because every snapshot is copied to every player and home upload speed is the limit.
+  const deflate = /permessage-deflate/i.test(String(req.headers['sec-websocket-extensions'] || ''));
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n' +
+    (deflate ? 'Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover\r\n' : '') + '\r\n');
   socket.setNoDelay(true);
-  const c = { id: nextId++, socket, buf: Buffer.alloc(0), frag: [], role: null, name: '', room: null, alive: true };
+  const c = { id: nextId++, socket, buf: Buffer.alloc(0), frag: [], fragZ: false, role: null, name: '', room: null, alive: true, deflate };
+  if (deflate) {
+    // Browsers keep their compression context between messages, so inflate with one stream per client, in order.
+    c.inf = zlib.createInflateRaw(); c.infOut = []; c.inQ = Promise.resolve();
+    c.inf.on('data', d => c.infOut.push(d)); c.inf.on('error', () => drop(c));
+  }
   clients.set(c.id, c);
   socket.on('data', d => { c.buf = c.buf.length ? Buffer.concat([c.buf, d]) : d; parseFrames(c); });
   socket.on('close', () => drop(c));
@@ -217,24 +228,59 @@ function parseFrames(c) {
     if (op === 0x9) { sendFrame(c, 0xA, payload); continue; }
     if (op === 0xA) continue;
     if (op === 0x1 || op === 0x2 || op === 0x0) {
+      if (op !== 0x0) c.fragZ = c.deflate && (b0 & 0x40) !== 0;   // RSV1 on the first frame = compressed message
       c.frag.push(payload);
-      if (fin) { const msg = Buffer.concat(c.frag).toString('utf8'); c.frag = []; onMessage(c, msg); }
+      if (fin) {
+        const data = Buffer.concat(c.frag), z = c.fragZ; c.frag = []; c.fragZ = false;
+        if (!c.deflate) onMessage(c, data.toString('utf8'));
+        else c.inQ = c.inQ.then(() => (z ? inflateMsg(c, data) : data)).then(b => { if (b && c.alive) onMessage(c, b.toString('utf8')); });
+      }
     }
   }
 }
-function sendFrame(c, op, payload) {
+const DEFLATE_TAIL = Buffer.from([0x00, 0x00, 0xff, 0xff]);
+function inflateMsg(c, data) {
+  return new Promise(resolve => {
+    if (!c.alive) return resolve(null);
+    c.inf.write(Buffer.concat([data, DEFLATE_TAIL]));
+    c.inf.flush(zlib.constants.Z_SYNC_FLUSH, () => {
+      const out = Buffer.concat(c.infOut); c.infOut = [];
+      if (out.length > MAX_FRAME) { drop(c); return resolve(null); }
+      resolve(out);
+    });
+  });
+}
+function sendFrame(c, op, payload, rsv1) {
   if (c.socket.destroyed) return;
-  const len = payload.length; let head;
-  if (len < 126) { head = Buffer.from([0x80 | op, len]); }
-  else if (len < 65536) { head = Buffer.alloc(4); head[0] = 0x80 | op; head[1] = 126; head.writeUInt16BE(len, 2); }
-  else { head = Buffer.alloc(10); head[0] = 0x80 | op; head[1] = 127; head.writeUInt32BE(Math.floor(len / 4294967296), 2); head.writeUInt32BE(len >>> 0, 6); }
+  const len = payload.length, b0 = 0x80 | (rsv1 ? 0x40 : 0) | op; let head;
+  if (len < 126) { head = Buffer.from([b0, len]); }
+  else if (len < 65536) { head = Buffer.alloc(4); head[0] = b0; head[1] = 126; head.writeUInt16BE(len, 2); }
+  else { head = Buffer.alloc(10); head[0] = b0; head[1] = 127; head.writeUInt32BE(Math.floor(len / 4294967296), 2); head.writeUInt32BE(len >>> 0, 6); }
   c.socket.write(Buffer.concat([head, payload]));
 }
-const sendText = (c, s) => sendFrame(c, 0x1, Buffer.from(s, 'utf8'));
+// One outgoing text message, compressed at most once however many players receive it.
+function outMsg(s) {
+  const raw = Buffer.from(s, 'utf8'); let z = null;
+  return {
+    raw,
+    z() {
+      if (!z) { const d = zlib.deflateRawSync(raw, { level: 6, finishFlush: zlib.constants.Z_SYNC_FLUSH }); z = d.subarray(0, d.length - 4); }
+      return z;
+    },
+  };
+}
+function sendMsg(c, m) {
+  if (c.deflate && m.raw.length >= 120) { const z = m.z(); netBytes.raw += m.raw.length; netBytes.sent += z.length; sendFrame(c, 0x1, z, true); }
+  else { netBytes.raw += m.raw.length; netBytes.sent += m.raw.length; sendFrame(c, 0x1, m.raw); }
+}
+const netBytes = { raw: 0, sent: 0 };   // shown in /stats so you can see how much compression saves
+const sendText = (c, s) => sendMsg(c, outMsg(s));
 const sendJSON = (c, o) => sendText(c, JSON.stringify(o));
 
 // ---------------------------------------------------------------- relay logic
 function onMessage(c, text) {
+  // Latency check from the game HUD: answer straight away, never relay.
+  if (text.startsWith('{"t":"ping"')) { if (text.length < 64) sendText(c, '{"t":"pong"' + text.slice(11)); return; }
   if (!c.role) {
     let m; try { m = JSON.parse(text); } catch (e) { return; }
     if (m.t !== 'hello') return;
@@ -281,7 +327,8 @@ function onMessage(c, text) {
     if (text.startsWith('{"t":"lobby"')) {
       try { const m = JSON.parse(text); r.mode = String(m.mode || r.mode).slice(0, 12); r.map = String(m.map || r.map).slice(0, 24); if (m.back) r.playing = false; } catch (e) {}
     } else if (text.startsWith('{"t":"start"')) { r.playing = true; bump('matches'); }
-    for (const id of r.members) { if (id === c.id) continue; const x = clients.get(id); if (x && x.role === 'client') sendText(x, text); }
+    const out = outMsg(text);
+    for (const id of r.members) { if (id === c.id) continue; const x = clients.get(id); if (x && x.role === 'client') sendMsg(x, out); }
   }
 }
 function drop(c) {
@@ -300,6 +347,7 @@ function drop(c) {
     }
   }
   try { c.socket.destroy(); } catch (e) {}
+  if (c.inf) try { c.inf.close(); } catch (e) {}
 }
 
 server.on('error', e => {

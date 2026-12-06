@@ -304,6 +304,12 @@ function Analytics({ token, onAuthError }) {
         Today is the highlighted bar. Click a number above to chart it. Counting since{" "}
         {new Date(data.since).toLocaleDateString()} · bots are ignored and visitors are counted once per day.
       </p>
+      {data.traffic && data.traffic.uncompressedMB > 0 && (
+        <p className="adm-muted">
+          Multiplayer upload since the game server started: {data.traffic.sentMB} MB sent
+          ({data.traffic.uncompressedMB} MB before compression, {Math.max(0, Math.round((1 - data.traffic.sentMB / data.traffic.uncompressedMB) * 100))}% saved).
+        </p>
+      )}
     </section>
   );
 }

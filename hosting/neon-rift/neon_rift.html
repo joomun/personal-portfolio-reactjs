@@ -154,6 +154,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#fff;borde
 .hud-tr{position:absolute;top:14px;right:14px;display:flex;gap:18px;padding:10px 16px;clip-path:polygon(0 0,100% 0,100% 100%,12px 100%,0 calc(100% - 12px))}
 .stat small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.3em;color:var(--dim)}
 .stat b{font-family:var(--mono);font-size:20px;color:#fff;text-shadow:0 0 8px rgba(0,240,255,.5)}
+.stat.net{border-left:1px solid rgba(0,240,255,.18);padding-left:12px;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:72px}
+.stat.net>div{display:flex;align-items:baseline;gap:6px;line-height:1}
+.stat.net small{display:inline;font-size:8px;letter-spacing:.2em;width:30px}
+.stat.net b{font-size:13px;text-shadow:none;color:var(--fc,#7dffb0)}
 .bossbar{position:absolute;top:96px;left:50%;transform:translateX(-50%) translateY(-20px);width:min(640px,80vw);opacity:0;transition:opacity .5s,transform .5s}
 .bossbar.show{opacity:1;transform:translateX(-50%)}
 .boss-head{display:flex;justify-content:space-between;align-items:center;font-weight:800;letter-spacing:.3em;font-size:13px;margin-bottom:5px;color:#fff;text-shadow:0 0 10px var(--mag)}
@@ -582,6 +586,7 @@ body.touch .menu-foot.touch-only{display:block}
   <div class="hud-tr panel">
     <div class="stat"><small>TIME</small><b id="hTime">00:00</b></div>
     <div class="stat"><small>KILLS</small><b id="hKills">0</b></div>
+    <div class="stat net"><div><small>FPS</small><b id="hFps">--</b></div><div id="hPingCap" style="display:none"><small>PING</small><b id="hPing">--</b></div></div>
   </div>
   <div class="bossbar" id="bossBar">
     <div class="boss-head"><span class="boss-tag">BOSS</span><span id="bossName">RIFT COLOSSUS</span><span class="boss-phase" id="bossPhase">PHASE I</span></div>
@@ -4334,6 +4339,8 @@ function netConnect(role, room) {
 }
 function netClose() { const ws = NET.ws; NET.ws = null; NET.role = 'none'; if (ws) { try { ws.close(); } catch (e) {} } }
 function onNet(m) {
+  if (m.t === 'pong') { gotPong(m); return; }
+  if (m.t === 'ping') return;   // an older server relays pings instead of answering them
   switch (m.t) {
     case 'welcome':
       NET.role = m.role; NET.myId = m.id; NET.info = m;
@@ -6015,11 +6022,35 @@ function rfOverlay(cam3) {
 // =====================================================================
 const hc = {};
 const el = {};
-['ultInd','ultName','ultPct','abInd','abName','hLevel','hHpFill','hHpGhost','hHpText','hShFill','hShText','hWave','hRemain','hTime','hKills','bossFill','bossGhost','dashInd','hXp','hXpText'].forEach(id => el[id] = $(id));
+['ultInd','ultName','ultPct','abInd','abName','hLevel','hHpFill','hHpGhost','hHpText','hShFill','hShText','hWave','hRemain','hTime','hKills','bossFill','bossGhost','dashInd','hXp','hXpText','hFps','hPing','hPingCap'].forEach(id => el[id] = $(id));
+// ----- FPS + ping readout (top right, beside TIME / KILLS) -----
+const NETQ = { frames: 0, t0: 0, fps: 0, ping: 0, seq: 0, sentAt: 0, pingT: 0 };
+function qualityCol(v, good, ok) { return v <= good ? '#7dffb0' : v <= ok ? '#ffc83d' : '#ff5577'; }
+function updateNetHUD(now) {
+  NETQ.frames++;
+  if (!NETQ.t0) NETQ.t0 = now;
+  if (now - NETQ.t0 >= 500) {
+    NETQ.fps = Math.round(NETQ.frames * 1000 / (now - NETQ.t0)); NETQ.frames = 0; NETQ.t0 = now;
+    setT('hFps', String(NETQ.fps)); el.hFps.style.setProperty('--fc', NETQ.fps >= 50 ? '#7dffb0' : NETQ.fps >= 30 ? '#ffc83d' : '#ff5577');
+  }
+  const online = !!(NET.ws && NET.ws.readyState === 1 && NET.role !== 'none');
+  if (hc.pingOn !== online) { hc.pingOn = online; el.hPingCap.style.display = online ? '' : 'none'; if (!online) NETQ.ping = 0; }
+  if (online && now - NETQ.pingT > 2000) {   // ask the server to echo every 2 s; the answer gives the round trip
+    NETQ.pingT = now; NETQ.sentAt = now;
+    try { NET.ws.send('{"t":"ping","k":' + (++NETQ.seq) + '}'); } catch (e) {}
+  }
+}
+function gotPong(m) {
+  if (m.k !== NETQ.seq || !NETQ.sentAt) return;
+  const rtt = Math.round(performance.now() - NETQ.sentAt); NETQ.sentAt = 0;
+  NETQ.ping = NETQ.ping ? Math.round(NETQ.ping * 0.6 + rtt * 0.4) : rtt;
+  setT('hPing', NETQ.ping + 'ms'); el.hPing.style.setProperty('--fc', qualityCol(NETQ.ping, 80, 160));
+}
 const waveCap = document.querySelector('.wave-cap'), killCap = document.querySelectorAll('.hud-tr .stat small')[1];
 function setT(id, v) { if (hc[id] !== v) { hc[id] = v; el[id].textContent = v; } }
 function setScale(id, v) { v = Math.round(clamp(v, 0, 1) * 1000) / 1000; if (hc[id] !== v) { hc[id] = v; el[id].style.transform = 'scaleX(' + v + ')'; } }
 function updateHUD(dt) {
+  updateNetHUD(performance.now());
   setT('hLevel', String(P.level));
   setScale('hHpFill', P.hp / P.maxHp); setScale('hHpGhost', P.hp / P.maxHp);
   setT('hHpText', Math.ceil(Math.max(0, P.hp)) + '/' + P.maxHp);
