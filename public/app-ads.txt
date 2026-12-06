@@ -1,0 +1,4 @@
+# app-ads.txt for NEON RIFT (Google AdMob)
+# Once your AdMob account exists: AdMob -> Apps -> View all apps -> app-ads.txt -> "How to set up app-ads.txt",
+# copy the line it shows (it contains your own pub- ID), paste it below in place of the example, and remove the #.
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

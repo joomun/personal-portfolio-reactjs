@@ -4,6 +4,7 @@ import "./Game.css";
 
 // Privacy policy for NEON RIFT (website and Android app). Linked from the Google Play listing.
 const UPDATED = "7 December 2026";
+const GOOGLE_PARTNERS = "https://policies.google.com/technologies/partner-sites";
 const EMAIL = "joomunmuddathir@gmail.com";
 
 function PrivacyPage() {
@@ -25,8 +26,9 @@ function PrivacyPage() {
 
           <h2>What we collect</h2>
           <p className="game-copy">
-            There are no accounts, no sign-up, no ads and no third-party analytics or tracking tools. We do not
-            collect your name, email, contacts, location, photos or any other personal information.
+            There are no accounts and no sign-up. We do not collect your name, email, contacts, precise location,
+            photos or any other personal information. The website has no ads. The Android app shows ads from Google
+            AdMob (see below).
           </p>
           <ul className="game-copy">
             <li>
@@ -50,8 +52,34 @@ function PrivacyPage() {
             </li>
           </ul>
 
+          <h2>Ads in the Android app</h2>
+          <p className="game-copy">
+            The Android app shows a small banner on menu screens and, occasionally, a full-screen ad between solo
+            runs. Ads never appear during gameplay. They are provided by Google AdMob, which collects and shares the
+            following with Google to show and measure ads, for analytics and to prevent fraud:
+          </p>
+          <ul className="game-copy">
+            <li>your IP address, which may be used to estimate your general location;</li>
+            <li>interactions with ads and the app, such as app launches and ad taps;</li>
+            <li>diagnostic information, such as crash logs and performance data;</li>
+            <li>device identifiers: the Android advertising ID and app set ID.</li>
+          </ul>
+          <p className="game-copy">
+            Where the law requires it (for example in the EEA and the UK), the app asks for your consent before
+            showing personalised ads. You can change your choice at any time in the app under{" "}
+            <b>Settings → Ad privacy</b>, and you can reset or delete your advertising ID in your phone's settings
+            (Google → Ads). Learn how Google uses this data:{" "}
+            <a href={GOOGLE_PARTNERS} target="_blank" rel="noopener noreferrer">
+              How Google uses information from apps that use its services
+            </a>
+            .
+          </p>
+
           <h2>Sharing</h2>
-          <p className="game-copy">We do not sell, rent or share any data with third parties.</p>
+          <p className="game-copy">
+            We do not sell or rent any data. Apart from the ad data that Google AdMob collects in the Android app
+            (above), we do not share data with third parties.
+          </p>
 
           <h2>Children</h2>
           <p className="game-copy">

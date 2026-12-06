@@ -6434,6 +6434,8 @@ window.NEON_RIFT_BACK = () => {
   window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape', key: 'Escape' }));
   return true;
 };
+// Read-only game state for the app shell (used to show ads on menus only, never during play).
+window.NEON_RIFT_STATE = () => ({ state, mp: isMP() || NET.role !== 'none', inRun: !!G.inRun });
 if (CFG.app) statPing('app');   // counts an app launch as a visit
 })();
 </script>
