@@ -250,6 +250,10 @@ function GamePage() {
             ))}
           </div>
         </section>
+
+        <p className="game-hint" style={{ textAlign: "center" }}>
+          <a href="/privacy" style={{ color: "inherit" }}>Privacy policy</a>
+        </p>
       </Container>
     </Container>
   );

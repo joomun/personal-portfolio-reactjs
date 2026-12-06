@@ -2055,7 +2055,12 @@ function readLocalInput() {
   }
   const l = Math.hypot(ix, iy); i.ix = l ? ix / l : 0; i.iy = l ? iy / l : 0;
   i.aim = Math.atan2(mouse.wy - P.y, mouse.wx - P.x);
-  if (rfOn()) { rfInput(i); i.fire = state === 'playing' && (mouse.down || settings.autofire) && isAlive(P) && RF.locked; i.dashing = P.dashT > 0; return; }
+  if (rfOn()) {
+    if (TOUCH.on) rfTouch(i);
+    rfInput(i);
+    i.fire = state === 'playing' && isAlive(P) && (TOUCH.on ? !!TOUCH.fire3 : (mouse.down || settings.autofire) && RF.locked);
+    i.dashing = P.dashT > 0; return;
+  }
   i.fire = state === 'playing' && (mouse.down || settings.autofire) && isAlive(P);
   i.dashing = P.dashT > 0;
   touchInput(i);
@@ -4186,6 +4191,16 @@ function drawSlashes() {
 // =====================================================================
 // NETWORK (host-authoritative over a tiny WebSocket relay: server.js)
 // =====================================================================
+// App builds (Android) bundle this file and set window.NEON_RIFT_CONFIG = { server: 'wss://…', app: true }
+// before it loads, so multiplayer, the lobby list, invite links and stats point at the real server.
+const CFG = window.NEON_RIFT_CONFIG || {};
+const CFG_HTTP = CFG.server ? String(CFG.server).replace(/^ws:/, 'http:').replace(/^wss:/, 'https:').replace(/\/+$/, '') : '';
+function statPing(ev) {
+  try {
+    const base = CFG_HTTP || (location.protocol.indexOf('http') === 0 ? '' : null);
+    if (base !== null) fetch(base + '/stat?e=' + ev, { cache: 'no-store', keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
 const NET = { role: 'none', ws: null, myId: 0, lobby: null, info: null, sendAcc: 0, inAcc: 0, sbAcc: 0 };
 function netSend(obj) { if (NET.ws && NET.ws.readyState === 1) NET.ws.send(JSON.stringify(obj)); }
 function setMpStatus(txt, err) { const s = $('mpStatus'); s.textContent = txt; s.classList.toggle('err', !!err); }
@@ -4193,7 +4208,7 @@ function cleanName(n) { n = String(n || '').replace(/[^A-Za-z0-9 _\-]/g, '').tri
 function normalizeAddr(v) {
   v = String(v || '').trim();
   const wsp = location.protocol === 'https:' ? 'wss://' : 'ws://';
-  if (!v) return location.protocol.indexOf('http') === 0 ? wsp + location.host : '';
+  if (!v) return CFG.server ? String(CFG.server) : location.protocol.indexOf('http') === 0 ? wsp + location.host : '';
   if (v.indexOf('http://') === 0) v = 'ws://' + v.slice(7); else if (v.indexOf('https://') === 0) v = 'wss://' + v.slice(8);
   if (v.indexOf('ws://') !== 0 && v.indexOf('wss://') !== 0) v = wsp + v;
   return v.replace(/\/+$/, '');
@@ -5356,13 +5371,18 @@ document.addEventListener('touchstart', e => {
     const side = t.clientX < W * 0.45 ? 'L' : 'R';
     if (TOUCH[side]) continue;
     TOUCH[side] = { id: t.identifier, ox: t.clientX, oy: t.clientY, kx: 0, ky: 0, m: 0, a: TOUCH.aim, t0: performance.now() };
+    if (side === 'R' && rfOn()) Object.assign(TOUCH.R, { look: true, lx: t.clientX, ly: t.clientY, moved: 0 });
   }
   stickVis();
 }, { passive: false });
 document.addEventListener('touchmove', e => {
   if (!TOUCH.on) return;
   let mine = false;
-  for (const t of e.changedTouches) for (const side of ['L', 'R']) { const s = TOUCH[side]; if (s && s.id === t.identifier) { stickUpdate(s, t.clientX, t.clientY); mine = true; } }
+  for (const t of e.changedTouches) for (const side of ['L', 'R']) {
+    const s = TOUCH[side]; if (!s || s.id !== t.identifier) continue;
+    if (s.look) rfLook(s, t.clientX, t.clientY); else stickUpdate(s, t.clientX, t.clientY);
+    mine = true;
+  }
   if (mine) { e.preventDefault(); stickVis(); }
 }, { passive: false });
 function touchEnd(e) {
@@ -5420,9 +5440,12 @@ function touchInput(i) {
   mouse.x = sx + Math.cos(TOUCH.aim) * dist; mouse.y = sy + Math.sin(TOUCH.aim) * dist; mouse.down = fire;
 }
 let inRunCls = null;
+let rLabel3d = null;
 function touchTick() {
   if (inRunCls !== !!G.inRun) { inRunCls = !!G.inRun; document.body.classList.toggle('inrun', inRunCls); }
   if (!TOUCH.on) return;
+  const fp = rfOn();
+  if (rLabel3d !== fp) { rLabel3d = fp; const sp = $('tStickR') && $('tStickR').querySelector('span'); if (sp) sp.textContent = fp ? 'LOOK · FIRE' : 'AIM · FIRE'; }
   if (state !== 'playing' && (TOUCH.L || TOUCH.R)) { TOUCH.L = TOUCH.R = null; stickVis(); }
 }
 window.addEventListener('resize', () => {
@@ -5715,13 +5738,37 @@ function rfInput(i) {   // turn WASD into world motion relative to where you loo
   const f = -i.iy, r = i.ix, c = Math.cos(RF.yaw), s = Math.sin(RF.yaw);
   i.ix = f * c - r * s; i.iy = f * s + r * c; i.aim = RF.yaw;
 }
+// ---------------------------------------------------------------- touch controls in 3D (phones and tablets)
+// Left thumb: floating stick, moves relative to where you look. Right thumb: drag to turn the view;
+// holding it down fires. Aim assist gently pulls the view onto enemies near the crosshair.
+function rfLook(s, x, y) {
+  const dx = x - s.lx, dy = y - s.ly, k = 0.0058 * (settings.sens || 1);
+  s.lx = x; s.ly = y; s.moved += Math.abs(dx) + Math.abs(dy);
+  s.m = Math.min(1, s.moved / 40);   // > 0.25 means "this was a drag, not a tap" (tap = dash)
+  if (state !== 'playing') return;
+  RF.yaw += dx * k; RF.pitch = clamp(RF.pitch - dy * k * 0.8, -0.9, 0.9);
+}
+function rfTouch(i) {
+  const L = TOUCH.L, R = TOUCH.R, live = state === 'playing' && isAlive(P);
+  if (L && L.m > DEAD && live) { i.ix = L.kx; i.iy = L.ky; }   // analog; rfInput turns it into world motion
+  let fire = false;
+  if (live) {
+    const t = bestTarget(RF.yaw, 0.22, 640);
+    if (t && (R || settings.touchAim === 'auto')) {
+      const want = Math.atan2(t.y - P.y, t.x - P.x), d = Math.atan2(Math.sin(want - RF.yaw), Math.cos(want - RF.yaw));
+      RF.yaw += d * (R ? 0.05 : 0.12);
+    }
+    fire = !!R || settings.autofire || (settings.touchAim === 'auto' && !!t && Math.abs(Math.atan2(Math.sin(Math.atan2(t.y - P.y, t.x - P.x) - RF.yaw), Math.cos(Math.atan2(t.y - P.y, t.x - P.x) - RF.yaw))) < 0.12);
+  }
+  TOUCH.fire3 = fire; TOUCH.reticle = fire;
+}
 function rfCamera() { cam.x = P.x; cam.y = P.y; mouse.x = W / 2; mouse.y = H / 2; mouse.wx = P.x + Math.cos(RF.yaw) * 320; mouse.wy = P.y + Math.sin(RF.yaw) * 320; }
 // ---------------------------------------------------------------- render
 function rfRender() {
   const now = performance.now(), dt = Math.min(0.05, RF.last ? (now - RF.last) / 1000 : 0.016); RF.last = now;
   rfBuild();
   if (RF.locked && state !== 'playing') rfUnlock();
-  R3.resize(W, H, Math.min(DPR, 1.5));
+  R3.resize(W, H, Math.min(DPR, TOUCH.on ? 1 : 1.5));
   const al = isAlive(P), spd = Math.hypot(P.vx || 0, P.vy || 0), mv = clamp(spd / 260, 0, 1);
   RF.bob += dt * spd * 0.045;
   if (P.recoil > RF.lastRec + 0.05) { RF.vmK = 1; RF.vmF = 0.06; RF.kick += 0.006 + P.recoil * 0.008; } RF.lastRec = P.recoil;
@@ -5990,8 +6037,7 @@ function setBodyState() {
 }
 function startSolo() {
   netClose();
-  // Anonymous "a solo run started" ping for the host's admin stats.
-  try { if (location.protocol.indexOf('http') === 0) fetch('/stat?e=solo', { cache: 'no-store', keepalive: true }).catch(() => {}); } catch (e) {}
+  statPing('solo');   // anonymous "a solo run started" count for the host's admin stats
   resetRun('solo', G.map, settings.difficulty, [{ id: 1, name: 'YOU', slot: 0, role: settings.role || 'assault' }], 1);
   state = 'playing'; showScreen(null); $('hud').classList.add('show'); $('bossBar').classList.remove('show'); hideMpOffer();
   setBodyState(); prepareWave(1); SFX.intensity(0.2);
@@ -6167,7 +6213,7 @@ function refreshLobbyList() {
 }
 function openMP() {
   $('mpName').value = settings.name || cleanName('');
-  const def = location.protocol.indexOf('http') === 0 ? location.host : '';
+  const def = CFG.server ? String(CFG.server) : location.protocol.indexOf('http') === 0 ? location.host : '';
   $('mpAddr').value = def || settings.addr || '';
   const qRoom = (location.search.match(/[?&]room=([A-Za-z]{4})/) || [])[1];
   if (qRoom) $('mpRoom').value = qRoom.toUpperCase();
@@ -6211,7 +6257,8 @@ function renderLobby() {
     const port = inf.port || location.port || 8080;
     const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
     let base;
-    if (location.protocol.indexOf('http') === 0 && !local) base = location.origin;
+    if (CFG_HTTP) base = CFG_HTTP;
+    else if (location.protocol.indexOf('http') === 0 && !local) base = location.origin;
     else base = inf.pub ? 'http://' + inf.pub + ':' + port : 'http://YOUR-PUBLIC-IP:' + port;
     const invite = base + '/' + (inf.room ? '?room=' + inf.room : '');
     $('lobbyInfo').innerHTML = code + 'INVITE LINK <code>' + escapeHtml(invite) + '</code> · ' + L.players.length + '/' + MAX_PLAYERS;
@@ -6374,6 +6421,20 @@ function frame(now) {
 touchAutoDetect(); resize(); refreshMenu(); refreshSettings(); showScreen('menu'); setBodyState();
 mouse.x = W / 2; mouse.y = H / 2;
 requestAnimationFrame(frame);
+// Pause solo runs when the tab or app goes to the background.
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing' && !isMP()) pauseGame(); });
+// Android back button (app build): returns true if handled, false on the main menu (the app then minimizes).
+window.NEON_RIFT_BACK = () => {
+  if (state === 'menu' && screens.menu.classList.contains('show')) return false;
+  if (state === 'lobby') { $('btnLeave').click(); return true; }
+  if (state === 'gameover') { $('btnOverMenu').click(); return true; }
+  if (state === 'matchend') { $('btnMatchMenu').click(); return true; }
+  if (state === 'levelup') return true;
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }));
+  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape', key: 'Escape' }));
+  return true;
+};
+if (CFG.app) statPing('app');   // counts an app launch as a visit
 })();
 </script>
 </body>

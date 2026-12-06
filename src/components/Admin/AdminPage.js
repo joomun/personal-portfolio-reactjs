@@ -203,6 +203,7 @@ function ServiceCard({ svc, allowed, pending, onAction }) {
 const METRICS = [
   { key: "visitors", label: "Unique visitors" },
   { key: "views", label: "Page visits" },
+  { key: "app", label: "Android app opens" },
   { key: "solo", label: "Solo runs" },
   { key: "matches", label: "Matches started" },
   { key: "lobbies", label: "Lobbies created" },

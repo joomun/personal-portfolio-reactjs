@@ -40,10 +40,14 @@ const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (url === '/stat') {
     // Beacon from the game page (solo runs never touch the server otherwise).
-    const ev = new URL(req.url, 'http://x').searchParams.get('e'), ip = clientIp(req), now = Date.now();
-    if (ev === 'solo' && !isBot(req) && now - (beaconSeen.get(ip) || 0) > 5000) { beaconSeen.set(ip, now); bump('solo'); }
+    // 'app' = the Android app was opened (it never loads '/', so count it as a visit here).
+    const ev = new URL(req.url, 'http://x').searchParams.get('e'), key = clientIp(req) + '|' + ev, now = Date.now();
+    if ((ev === 'solo' || ev === 'app') && !isBot(req) && now - (beaconSeen.get(key) || 0) > 5000) {
+      beaconSeen.set(key, now);
+      if (ev === 'solo') bump('solo'); else { countView(req); bump('app'); }
+    }
     if (beaconSeen.size > 5000) beaconSeen.clear();
-    res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end();
+    res.writeHead(204, { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end();
     return;
   }
   if (url === '/stats') {
@@ -94,7 +98,7 @@ function roomOf(c) { return c.room ? rooms.get(c.room) : null; }
 // Daily counters saved to stats.json next to this file. Visitors are counted as a salted hash
 // of IP + browser per day (no IPs are stored). Read them from GET /stats on this machine only.
 const STATS_FILE = path.join(__dirname, 'stats.json');
-const STAT_FIELDS = ['views', 'visitors', 'solo', 'lobbies', 'joins', 'matches'];
+const STAT_FIELDS = ['views', 'visitors', 'app', 'solo', 'lobbies', 'joins', 'matches'];
 const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|telegram|skype|curl|wget|python|go-http|headless|monitor|scan/i;
 let stats = { since: new Date().toISOString(), secret: crypto.randomBytes(16).toString('hex'), totals: {}, peak: { count: 0, at: null }, days: {} };
 try { Object.assign(stats, JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'))); } catch (e) { /* first run */ }
@@ -113,7 +117,7 @@ function statDay() {
   }
   return stats.days[k];
 }
-function bump(field) { statDay()[field]++; stats.totals[field]++; statsDirty = true; }
+function bump(field) { const d = statDay(); d[field] = (d[field] || 0) + 1; stats.totals[field] = (stats.totals[field] || 0) + 1; statsDirty = true; }
 function clientIp(req) { return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); }
 function isBot(req) { return BOT_RE.test(String(req.headers['user-agent'] || '')) || !req.headers['user-agent']; }
 function countView(req) {

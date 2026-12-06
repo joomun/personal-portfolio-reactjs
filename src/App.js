@@ -10,6 +10,7 @@ import AnimationsPage from "./components/Animations/AnimationsPage";
 import NetworkMonitor from "./components/Network/NetworkMonitor";
 import GamePage from "./components/Game/GamePage";
 import AdminPage from "./components/Admin/AdminPage";
+import PrivacyPage from "./components/Game/PrivacyPage";
 import {
   BrowserRouter as Router,
   Route,
@@ -48,6 +49,7 @@ function App() {
           <Route path="/network" element={<NetworkMonitor />} />
           <Route path="/game" element={<GamePage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="*" element={<Navigate to="/"/>} />
         </Routes>
         <Footer />
