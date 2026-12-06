@@ -200,3 +200,13 @@
     font-size: 1.2rem;
   }
 }
+
+.scene-shell--hero {
+  height: 480px;
+}
+
+@media (max-width: 767px) {
+  .scene-shell--hero {
+    height: 320px;
+  }
+}
