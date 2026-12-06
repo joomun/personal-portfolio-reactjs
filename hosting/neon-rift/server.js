@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+// NEON RIFT — multiplayer host server
+// Zero dependencies. Requires Node.js 16+.
+//   node server.js            (port 8080)
+//   node server.js 9000       (custom port)
+// Serves neon_rift.html and relays game traffic. Any number of players can host their own
+// lobby at the same time; each lobby has a 4-letter code and up to 10 players.
+// GET /lobbies returns the open lobbies as JSON (used by the game menu and the portfolio).
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+
+const PORT = parseInt(process.argv[2] || process.env.PORT || '8080', 10);
+const GAME_FILE = path.join(__dirname, 'neon_rift.html');
+const MAX_PLAYERS = 10;
+const MAX_FRAME = 4 * 1024 * 1024;
+const MAX_ROOMS = 30;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
+  return out;
+}
+let publicIp = null;
+(async () => {
+  try {
+    if (typeof fetch !== 'function') return;
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch('https://api.ipify.org', { signal: ctl.signal }); clearTimeout(t);
+    const ip = (await r.text()).trim(); if (/^[0-9a-f.:]+$/i.test(ip)) { publicIp = ip; console.log('  Public IP detected:  http://' + ip + ':' + PORT + '   (needs TCP port ' + PORT + ' forwarded on your router)'); }
+  } catch (e) { /* offline or blocked: friends can still use your IP manually */ }
+})();
+
+// ---------------------------------------------------------------- HTTP
+const server = http.createServer((req, res) => {
+  const url = (req.url || '/').split('?')[0];
+  if (url === '/lobbies') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify({ lobbies: lobbyList(), max: MAX_PLAYERS, players: [...clients.values()].filter(x => x.role).length }));
+    return;
+  }
+  if (url === '/' || url === '/index.html' || url === '/neon_rift.html') {
+    fs.readFile(GAME_FILE, (err, data) => {
+      if (err) { res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end('neon_rift.html not found next to server.js'); return; }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(data);
+    });
+    return;
+  }
+  res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found');
+});
+
+// ---------------------------------------------------------------- WebSocket (RFC 6455, minimal)
+let nextId = 1;
+const clients = new Map();   // id -> client
+const rooms = new Map();     // code -> { code, hostId, hostName, members:Set<id>, mode, map, playing, created }
+
+function newCode() {
+  for (;;) { let s = ''; for (let i = 0; i < 4; i++) s += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]; if (!rooms.has(s)) return s; }
+}
+function lobbyList() {
+  return [...rooms.values()].sort((a, b) => a.created - b.created).map(r => ({
+    code: r.code, host: r.hostName, players: r.members.size, max: MAX_PLAYERS, mode: r.mode, map: r.map, playing: r.playing,
+  }));
+}
+function roomOf(c) { return c.room ? rooms.get(c.room) : null; }
+
+server.on('upgrade', (req, socket) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key || (req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  socket.setNoDelay(true);
+  const c = { id: nextId++, socket, buf: Buffer.alloc(0), frag: [], role: null, name: '', room: null, alive: true };
+  clients.set(c.id, c);
+  socket.on('data', d => { c.buf = c.buf.length ? Buffer.concat([c.buf, d]) : d; parseFrames(c); });
+  socket.on('close', () => drop(c));
+  socket.on('error', () => drop(c));
+});
+
+function parseFrames(c) {
+  while (c.buf.length >= 2) {
+    const b0 = c.buf[0], b1 = c.buf[1], fin = (b0 & 0x80) !== 0, op = b0 & 0x0f, masked = (b1 & 0x80) !== 0;
+    let len = b1 & 0x7f, off = 2;
+    if (len === 126) { if (c.buf.length < 4) return; len = c.buf.readUInt16BE(2); off = 4; }
+    else if (len === 127) { if (c.buf.length < 10) return; const hi = c.buf.readUInt32BE(2); len = hi * 4294967296 + c.buf.readUInt32BE(6); off = 10; }
+    if (len > MAX_FRAME) { c.socket.destroy(); return; }
+    const need = off + (masked ? 4 : 0) + len;
+    if (c.buf.length < need) return;
+    let payload = c.buf.subarray(off + (masked ? 4 : 0), need);
+    if (masked) { const m = c.buf.subarray(off, off + 4), out = Buffer.allocUnsafe(len); for (let i = 0; i < len; i++) out[i] = payload[i] ^ m[i & 3]; payload = out; }
+    else payload = Buffer.from(payload);
+    c.buf = c.buf.subarray(need);
+    if (op === 0x8) { sendFrame(c, 0x8, Buffer.alloc(0)); c.socket.end(); return; }
+    if (op === 0x9) { sendFrame(c, 0xA, payload); continue; }
+    if (op === 0xA) continue;
+    if (op === 0x1 || op === 0x2 || op === 0x0) {
+      c.frag.push(payload);
+      if (fin) { const msg = Buffer.concat(c.frag).toString('utf8'); c.frag = []; onMessage(c, msg); }
+    }
+  }
+}
+function sendFrame(c, op, payload) {
+  if (c.socket.destroyed) return;
+  const len = payload.length; let head;
+  if (len < 126) { head = Buffer.from([0x80 | op, len]); }
+  else if (len < 65536) { head = Buffer.alloc(4); head[0] = 0x80 | op; head[1] = 126; head.writeUInt16BE(len, 2); }
+  else { head = Buffer.alloc(10); head[0] = 0x80 | op; head[1] = 127; head.writeUInt32BE(Math.floor(len / 4294967296), 2); head.writeUInt32BE(len >>> 0, 6); }
+  c.socket.write(Buffer.concat([head, payload]));
+}
+const sendText = (c, s) => sendFrame(c, 0x1, Buffer.from(s, 'utf8'));
+const sendJSON = (c, o) => sendText(c, JSON.stringify(o));
+
+// ---------------------------------------------------------------- relay logic
+function onMessage(c, text) {
+  if (!c.role) {
+    let m; try { m = JSON.parse(text); } catch (e) { return; }
+    if (m.t !== 'hello') return;
+    c.name = String(m.name || 'MERC').slice(0, 16);
+    if (m.role === 'host') {
+      if (rooms.size >= MAX_ROOMS) { sendJSON(c, { t: 'reject', reason: 'THE SERVER IS FULL (' + MAX_ROOMS + ' LOBBIES) — JOIN AN OPEN LOBBY INSTEAD' }); return; }
+      const r = { code: newCode(), hostId: c.id, hostName: c.name, members: new Set([c.id]), mode: 'coop', map: '', playing: false, created: Date.now() };
+      rooms.set(r.code, r);
+      c.role = 'host'; c.room = r.code;
+      sendJSON(c, { t: 'welcome', id: c.id, role: 'host', room: r.code, port: PORT, pub: publicIp, lan: lanAddresses() });
+      console.log('  [+] HOST ' + c.name + ' opened lobby ' + r.code + ' (' + rooms.size + ' lobbies)');
+    } else {
+      const want = String(m.room || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+      let r = null;
+      if (want) {
+        r = rooms.get(want);
+        if (!r) { sendJSON(c, { t: 'reject', reason: 'LOBBY ' + want + ' NOT FOUND — IT MAY HAVE CLOSED' }); return; }
+      } else if (rooms.size === 1) r = rooms.values().next().value;
+      else if (rooms.size === 0) { sendJSON(c, { t: 'reject', reason: 'NO OPEN LOBBIES YET — PRESS HOST GAME TO START ONE' }); return; }
+      else { sendJSON(c, { t: 'reject', reason: 'SEVERAL LOBBIES ARE OPEN — PICK ONE FROM THE LIST OR ENTER ITS CODE' }); return; }
+      if (r.members.size >= MAX_PLAYERS) { sendJSON(c, { t: 'reject', reason: 'LOBBY ' + r.code + ' IS FULL (' + MAX_PLAYERS + '/' + MAX_PLAYERS + ')' }); return; }
+      c.role = 'client'; c.room = r.code; r.members.add(c.id);
+      sendJSON(c, { t: 'welcome', id: c.id, role: 'client', room: r.code });
+      sendJSON(clients.get(r.hostId), { t: 'peer', id: c.id, name: c.name });
+      console.log('  [+] ' + c.name + ' joined lobby ' + r.code + ' (' + r.members.size + '/' + MAX_PLAYERS + ')');
+    }
+    return;
+  }
+  const r = roomOf(c); if (!r) return;
+  if (c.role === 'client') {
+    const h = clients.get(r.hostId); if (!h) return;
+    if (text.charCodeAt(0) !== 123) return;
+    sendText(h, '{"from":' + c.id + ',' + text.slice(1));
+  } else if (c.role === 'host') {
+    if (text.startsWith('{"to":')) {
+      let m; try { m = JSON.parse(text); } catch (e) { return; }
+      const t = clients.get(m.to); if (t && t.role === 'client' && t.room === r.code) sendText(t, text);
+      if (m.t === 'kick' && t && t.room === r.code) setTimeout(() => t.socket.end(), 200);
+      return;
+    }
+    // Keep the public lobby list up to date from the host's own lobby/start messages.
+    if (text.startsWith('{"t":"lobby"')) {
+      try { const m = JSON.parse(text); r.mode = String(m.mode || r.mode).slice(0, 12); r.map = String(m.map || r.map).slice(0, 24); if (m.back) r.playing = false; } catch (e) {}
+    } else if (text.startsWith('{"t":"start"')) r.playing = true;
+    for (const id of r.members) { if (id === c.id) continue; const x = clients.get(id); if (x && x.role === 'client') sendText(x, text); }
+  }
+}
+function drop(c) {
+  if (!c.alive) return; c.alive = false;
+  clients.delete(c.id);
+  const r = roomOf(c);
+  if (r) {
+    r.members.delete(c.id);
+    if (c.role === 'host' && r.hostId === c.id) {
+      rooms.delete(r.code);
+      console.log('  [-] HOST ' + c.name + ' left — closing lobby ' + r.code + ' (' + rooms.size + ' lobbies)');
+      for (const id of r.members) { const x = clients.get(id); if (x) { sendJSON(x, { t: 'hostleft' }); x.role = null; x.room = null; } }
+    } else if (c.role === 'client') {
+      console.log('  [-] ' + c.name + ' left lobby ' + r.code);
+      const h = clients.get(r.hostId); if (h) sendJSON(h, { t: 'gone', id: c.id });
+    }
+  }
+  try { c.socket.destroy(); } catch (e) {}
+}
+
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE') console.error('\n  Port ' + PORT + ' is already in use. Try:  node server.js ' + (PORT + 1) + '\n');
+  else console.error(e);
+  process.exit(1);
+});
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('\n  NEON RIFT host server running');
+  console.log('  ------------------------------------------------------------');
+  console.log('  You (host):   http://localhost:' + PORT + '   -> MULTIPLAYER -> HOST GAME');
+  console.log('  Lobby list:   http://localhost:' + PORT + '/lobbies   (up to ' + MAX_ROOMS + ' lobbies at once)');
+  for (const ip of lanAddresses()) console.log('  Same Wi-Fi:   http://' + ip + ':' + PORT);
+  console.log('  Internet:     http://YOUR-PUBLIC-IP:' + PORT + '   (forward TCP ' + PORT + ' -> this PC on your router)');
+  console.log('  ------------------------------------------------------------');
+  console.log('  Press Ctrl+C to stop.\n');
+});

@@ -8,6 +8,7 @@ import Footer from "./components/Footer";
 import Resume from "./components/Resume/ResumeNew";
 import AnimationsPage from "./components/Animations/AnimationsPage";
 import NetworkMonitor from "./components/Network/NetworkMonitor";
+import GamePage from "./components/Game/GamePage";
 import {
   BrowserRouter as Router,
   Route,
@@ -44,6 +45,7 @@ function App() {
           <Route path="/resume" element={<Resume />} />
           <Route path="/animations" element={<AnimationsPage />} />
           <Route path="/network" element={<NetworkMonitor />} />
+          <Route path="/game" element={<GamePage />} />
           <Route path="*" element={<Navigate to="/"/>} />
         </Routes>
         <Footer />

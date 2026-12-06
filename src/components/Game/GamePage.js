@@ -1,0 +1,258 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Container, Row, Col } from "react-bootstrap";
+import {
+  FaPlay,
+  FaUsers,
+  FaServer,
+  FaCrosshairs,
+  FaSkull,
+  FaCrown,
+  FaCube,
+  FaRobot,
+  FaSyncAlt,
+} from "react-icons/fa";
+import Particle from "../Particle";
+import "./Game.css";
+
+const GAME_URL = (
+  process.env.REACT_APP_GAME_URL || "https://game.noorpersonalspace.africa"
+).replace(/\/$/, "");
+const REFRESH_MS = 5000;
+
+const MODE_NAMES = {
+  coop: "Co-op",
+  pvp: "Deathmatch",
+  fps: "Rift FPS",
+  mix: "Rift Royale",
+};
+const MAP_NAMES = {
+  grid: "The Grid",
+  circuit: "Circuit",
+  fortress: "Fortress",
+  core: "Rift Core",
+};
+
+const MODES = [
+  {
+    icon: <FaUsers />,
+    name: "Co-op",
+    text: "Squad survival against waves and bosses. Revive downed allies before they bleed out.",
+  },
+  {
+    icon: <FaSkull />,
+    name: "Deathmatch",
+    text: "Every mercenary for themselves. First to 15 eliminations wins.",
+  },
+  {
+    icon: <FaCrown />,
+    name: "Rift Royale",
+    text: "Machines and friendly fire at the same time. Highest score after 10 minutes wins.",
+  },
+  {
+    icon: <FaCube />,
+    name: "Rift FPS",
+    text: "The same co-op run, played in first person in full 3D.",
+  },
+];
+
+const FACTS = [
+  { icon: <FaUsers />, label: "Up to 10 players per lobby" },
+  { icon: <FaServer />, label: "Many lobbies at the same time" },
+  { icon: <FaCrosshairs />, label: "4 classes with custom builds" },
+  { icon: <FaRobot />, label: "AI bots fill empty slots" },
+];
+
+const STACK = [
+  "Vanilla JS + Canvas",
+  "WebGL (3D mode)",
+  "Node.js WebSocket relay (zero dependencies)",
+  "Host-authoritative netcode",
+  "Self-hosted on Windows",
+  "Caddy (auto HTTPS)",
+  "DuckDNS dynamic DNS",
+];
+
+function useLobbies() {
+  const [state, setState] = useState({
+    status: "loading",
+    lobbies: [],
+    players: 0,
+    updated: null,
+  });
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`${GAME_URL}/lobbies`, { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      setState({
+        status: "online",
+        lobbies: Array.isArray(data.lobbies) ? data.lobbies : [],
+        players: data.players || 0,
+        updated: new Date(),
+      });
+    } catch {
+      setState((s) => ({ ...s, status: "offline", lobbies: [], players: 0, updated: new Date() }));
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  return [state, load];
+}
+
+function StatusPill({ status, players, lobbyCount }) {
+  const label =
+    status === "loading"
+      ? "Checking server..."
+      : status === "online"
+      ? `Server online · ${players} playing · ${lobbyCount} ${lobbyCount === 1 ? "lobby" : "lobbies"}`
+      : "Server offline right now";
+  return (
+    <span className={`game-status game-status--${status}`}>
+      <i aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+function GamePage() {
+  const [{ status, lobbies, players }, reload] = useLobbies();
+
+  return (
+    <Container fluid className="project-section game-page">
+      <Particle />
+      <Container className="game-inner">
+        <section className="game-hero">
+          <p className="game-kicker">Multiplayer browser game · built and hosted by me</p>
+          <h1 className="project-heading game-title">
+            NEON <strong className="purple">RIFT</strong>
+          </h1>
+          <p className="game-lead">
+            A fast neon arena shooter for up to 10 players. Team up against waves of
+            machines and bosses, or fight each other. It runs in the browser with
+            nothing to install.
+          </p>
+          <StatusPill status={status} players={players} lobbyCount={lobbies.length} />
+          <div className="game-cta">
+            <a className="btn btn-primary game-btn" href={GAME_URL} target="_blank" rel="noopener noreferrer">
+              <FaPlay /> Play now
+            </a>
+            <a className="btn btn-outline-primary game-btn" href="#lobbies">
+              <FaUsers /> Open lobbies
+            </a>
+          </div>
+          <p className="game-hint">
+            Open the game, then choose <b>Multiplayer → Host game</b> to start your own
+            lobby and share its invite link.
+          </p>
+        </section>
+
+        <section id="lobbies" className="game-card">
+          <div className="game-card-head">
+            <h2>Open lobbies</h2>
+            <button type="button" className="game-refresh" onClick={reload} aria-label="Refresh lobbies">
+              <FaSyncAlt />
+            </button>
+          </div>
+          {status === "offline" && (
+            <p className="game-empty">
+              The game server is offline at the moment. Please try again in a little while.
+            </p>
+          )}
+          {status === "loading" && <p className="game-empty">Looking for lobbies...</p>}
+          {status === "online" && lobbies.length === 0 && (
+            <p className="game-empty">
+              No one is playing right now.{" "}
+              <a href={GAME_URL} target="_blank" rel="noopener noreferrer">
+                Host the first lobby
+              </a>
+              .
+            </p>
+          )}
+          {status === "online" && lobbies.length > 0 && (
+            <ul className="game-lobbies">
+              {lobbies.map((l) => {
+                const full = l.players >= l.max;
+                return (
+                  <li key={l.code} className={full ? "is-full" : ""}>
+                    <code>{l.code}</code>
+                    <span className="game-lobby-host">{l.host}</span>
+                    <span className="game-lobby-meta">
+                      {MODE_NAMES[l.mode] || "Co-op"}
+                      {MAP_NAMES[l.map] ? ` · ${MAP_NAMES[l.map]}` : ""}
+                    </span>
+                    {l.playing && <span className="game-badge">In match</span>}
+                    <span className="game-lobby-count">
+                      {l.players}/{l.max}
+                    </span>
+                    <a
+                      className={`btn btn-sm ${full ? "btn-outline-secondary disabled" : "btn-primary"}`}
+                      href={`${GAME_URL}/?room=${encodeURIComponent(l.code)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-disabled={full}
+                    >
+                      {full ? "Full" : "Join"}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <Row className="g-3 game-facts">
+          {FACTS.map((f) => (
+            <Col xs={6} md={3} key={f.label}>
+              <div className="game-fact">
+                {f.icon}
+                <span>{f.label}</span>
+              </div>
+            </Col>
+          ))}
+        </Row>
+
+        <section className="game-card">
+          <h2>Game modes</h2>
+          <Row className="g-3">
+            {MODES.map((m) => (
+              <Col md={6} lg={3} key={m.name}>
+                <div className="game-mode">
+                  <div className="game-mode-icon">{m.icon}</div>
+                  <h3>{m.name}</h3>
+                  <p>{m.text}</p>
+                </div>
+              </Col>
+            ))}
+          </Row>
+        </section>
+
+        <section className="game-card">
+          <h2>How it's built</h2>
+          <p className="game-copy">
+            The whole game is a single HTML file. One player's browser runs the
+            simulation as the host, and a small Node.js server relays traffic between
+            players over WebSockets. Each lobby gets its own 4-letter code, so many
+            groups can play at the same time on one server. It all runs on my own PC.
+            Caddy adds HTTPS, and DuckDNS keeps the domain pointed at my home IP when it
+            changes.
+          </p>
+          <div className="game-stack">
+            {STACK.map((s) => (
+              <span key={s}>{s}</span>
+            ))}
+          </div>
+        </section>
+      </Container>
+    </Container>
+  );
+}
+
+export default GamePage;

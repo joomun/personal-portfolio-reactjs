@@ -1,0 +1,10 @@
+# Caddy gets and renews free HTTPS certificates for these names automatically,
+# and passes WebSocket traffic through with no extra settings.
+
+api.noorpersonalspace.africa {
+	reverse_proxy 127.0.0.1:4000
+}
+
+game.noorpersonalspace.africa {
+	reverse_proxy 127.0.0.1:8080
+}

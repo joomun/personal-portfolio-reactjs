@@ -1,0 +1,48 @@
+# Hosting on this Windows PC
+
+| Service | Local port | Public address |
+|---|---|---|
+| Portfolio (React) | (Vercel) | https://www.noorpersonalspace.africa |
+| IP monitor backend (`backend/server.js`) | 4000 | https://api.noorpersonalspace.africa |
+| NEON RIFT game (`hosting/neon-rift/server.js`) | 8080 | https://game.noorpersonalspace.africa |
+
+Caddy (ports 80/443) adds HTTPS in front of both servers. DuckDNS keeps
+`noorpersonalspace.duckdns.org` on your current IP, and the `api` and `game`
+records in cloud.mu are CNAMEs to it.
+
+## One-time setup
+
+1. **DuckDNS**: log in at duckdns.org, regenerate the token, and save the new token
+   as the only line of `hosting\duckdns.token`.
+2. **cloud.mu DNS**: delete the `api` A record, then add
+   `api` CNAME `noorpersonalspace.duckdns.org` and `game` CNAME `noorpersonalspace.duckdns.org`.
+3. **Router**: give this PC a fixed LAN IP (DHCP reservation), then forward TCP **80** and **443** to it.
+4. **Node.js LTS**: install it from nodejs.org.
+5. **Caddy**: download caddy.exe (Windows amd64) from caddyserver.com/download and save it as `hosting\caddy\caddy.exe`.
+6. **Backend env**: create `backend\.env` with `APP_USER`, `APP_PASSWORD_HASH`, `JWT_SECRET` and `PORT=4000` (see the main README).
+7. **Run the setup**: in an Administrator PowerShell, run:
+   ```
+   cd C:\Users\Joomun\Desktop\git\personal-portfolio-reactjs\hosting
+   powershell -ExecutionPolicy Bypass -File .\setup-windows.ps1
+   ```
+
+After that, everything starts on boot, including before you log in. Your tasks are
+in Task Scheduler under the **Hosting** folder, and the logs are in `hosting\logs\`.
+
+## Day to day
+
+- **Play**: open https://game.noorpersonalspace.africa/?host and press HOST GAME.
+  Friends open https://game.noorpersonalspace.africa and press JOIN.
+- **After you edit a server**: in an admin PowerShell, run
+  `Stop-ScheduledTask -TaskPath \Hosting\ -TaskName NeonRift; Start-ScheduledTask -TaskPath \Hosting\ -TaskName NeonRift`
+  (use `Backend` instead of `NeonRift` for the backend).
+- **Remove everything**: run `.\setup-windows.ps1 -Remove` as admin.
+
+## If it doesn't work
+
+- **Error on https://...**: check `hosting\logs\Caddy.log.err`. The cause is usually that ports 80/443
+  aren't forwarded, or DNS doesn't point at you yet (`nslookup game.noorpersonalspace.africa`).
+- **Your ISP shares your IP (CGNAT)**: if your router's WAN IP is different from https://ifconfig.me,
+  outside visitors can't reach you. Use Cloudflare Tunnel instead.
+- **Some home routers can't loop back** to your own public address. In that case, test from your
+  phone on mobile data.

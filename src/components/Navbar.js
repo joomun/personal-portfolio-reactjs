@@ -69,6 +69,11 @@ function NavBar() {
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
+              <Nav.Link as={NavLink} to="/game" onClick={closeMenu}>
+                Game
+              </Nav.Link>
+            </Nav.Item>
+            <Nav.Item>
               <Nav.Link as={NavLink} to="/animations" onClick={closeMenu}>
                 Animations
               </Nav.Link>

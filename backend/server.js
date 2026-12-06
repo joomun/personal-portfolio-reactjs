@@ -239,7 +239,9 @@ app.get('/api/ping', authRequired, (req, res) => {
   }
 
   const safeTarget = target.replace(/[^a-zA-Z0-9.:-]/g, '');
-  const pingCommand = `ping -c 4 -W 2 ${safeTarget}`;
+  const pingCommand = process.platform === 'win32'
+    ? `ping -n 4 -w 2000 ${safeTarget}`
+    : `ping -c 4 -W 2 ${safeTarget}`;
 
   exec(pingCommand, (error, stdout, stderr) => {
     const output = stdout || stderr || '';
