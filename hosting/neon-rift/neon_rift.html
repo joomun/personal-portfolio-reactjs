@@ -5990,6 +5990,8 @@ function setBodyState() {
 }
 function startSolo() {
   netClose();
+  // Anonymous "a solo run started" ping for the host's admin stats.
+  try { if (location.protocol.indexOf('http') === 0) fetch('/stat?e=solo', { cache: 'no-store', keepalive: true }).catch(() => {}); } catch (e) {}
   resetRun('solo', G.map, settings.difficulty, [{ id: 1, name: 'YOU', slot: 0, role: settings.role || 'assault' }], 1);
   state = 'playing'; showScreen(null); $('hud').classList.add('show'); $('bossBar').classList.remove('show'); hideMpOffer();
   setBodyState(); prepareWave(1); SFX.intensity(0.2);

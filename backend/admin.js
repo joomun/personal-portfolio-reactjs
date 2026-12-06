@@ -67,6 +67,20 @@ function checkGame() {
   });
 }
 
+function getJson(pathname) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port: GAME_PORT, path: pathname, timeout: 3000 }, (res) => {
+      let raw = '';
+      res.on('data', (c) => { raw += c; });
+      res.on('end', () => {
+        try { resolve(res.statusCode === 200 ? JSON.parse(raw) : null); } catch { resolve(null); }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', () => resolve(null));
+  });
+}
+
 // Connects to Caddy on this machine and reads each domain's certificate.
 function checkCert(servername) {
   return new Promise((resolve) => {
@@ -182,6 +196,15 @@ function registerAdminRoutes(app, { authRequired, log, getPublicIp }) {
       setTimeout(() => busy.delete(name), 3000);
     }
     return undefined;
+  });
+
+  // Play statistics collected by the game server (hosting/neon-rift/stats.json).
+  app.get('/api/admin/analytics', authRequired, async (req, res) => {
+    const data = await getJson('/stats');
+    if (!data) {
+      return res.json({ ok: false, message: 'No statistics yet: the game server is offline or still on the old version (restart NeonRift).' });
+    }
+    return res.json({ ok: true, ...data });
   });
 
   app.get('/api/admin/logs/:name', authRequired, (req, res) => {

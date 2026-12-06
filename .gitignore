@@ -39,3 +39,5 @@ yarn-error.log*
 hosting/duckdns.token
 hosting/caddy/*.exe
 hosting/logs/
+hosting/neon-rift/stats.json
+hosting/neon-rift/stats.json.tmp

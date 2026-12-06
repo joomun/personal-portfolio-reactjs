@@ -38,12 +38,34 @@ let publicIp = null;
 // ---------------------------------------------------------------- HTTP
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
+  if (url === '/stat') {
+    // Beacon from the game page (solo runs never touch the server otherwise).
+    const ev = new URL(req.url, 'http://x').searchParams.get('e'), ip = clientIp(req), now = Date.now();
+    if (ev === 'solo' && !isBot(req) && now - (beaconSeen.get(ip) || 0) > 5000) { beaconSeen.set(ip, now); bump('solo'); }
+    if (beaconSeen.size > 5000) beaconSeen.clear();
+    res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end();
+    return;
+  }
+  if (url === '/stats') {
+    // Local only: the admin backend reads this on 127.0.0.1. Requests through Caddy carry X-Forwarded-For.
+    const local = /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'];
+    if (!local) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); return; }
+    const days = {};
+    for (const [k, d] of Object.entries(stats.days)) { const { _v, ...rest } = d; days[k] = rest; }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({
+      since: stats.since, today: dayKey(), totals: stats.totals, peak: stats.peak, days,
+      live: { players: [...clients.values()].filter(x => x.role).length, lobbies: rooms.size, playing: [...rooms.values()].filter(r => r.playing).length },
+    }));
+    return;
+  }
   if (url === '/lobbies') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
     res.end(JSON.stringify({ lobbies: lobbyList(), max: MAX_PLAYERS, players: [...clients.values()].filter(x => x.role).length }));
     return;
   }
   if (url === '/' || url === '/index.html' || url === '/neon_rift.html') {
+    countView(req);
     fs.readFile(GAME_FILE, (err, data) => {
       if (err) { res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end('neon_rift.html not found next to server.js'); return; }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(data);
@@ -67,6 +89,55 @@ function lobbyList() {
   }));
 }
 function roomOf(c) { return c.room ? rooms.get(c.room) : null; }
+
+// ---------------------------------------------------------------- play statistics
+// Daily counters saved to stats.json next to this file. Visitors are counted as a salted hash
+// of IP + browser per day (no IPs are stored). Read them from GET /stats on this machine only.
+const STATS_FILE = path.join(__dirname, 'stats.json');
+const STAT_FIELDS = ['views', 'visitors', 'solo', 'lobbies', 'joins', 'matches'];
+const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|telegram|skype|curl|wget|python|go-http|headless|monitor|scan/i;
+let stats = { since: new Date().toISOString(), secret: crypto.randomBytes(16).toString('hex'), totals: {}, peak: { count: 0, at: null }, days: {} };
+try { Object.assign(stats, JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'))); } catch (e) { /* first run */ }
+for (const f of STAT_FIELDS) stats.totals[f] = stats.totals[f] || 0;
+let statsDirty = true;
+
+const dayKey = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in the server's time zone
+function statDay() {
+  const k = dayKey();
+  if (!stats.days[k]) {
+    for (const old of Object.keys(stats.days)) delete stats.days[old]._v; // past days keep counts only
+    const keys = Object.keys(stats.days).sort();
+    while (keys.length > 120) delete stats.days[keys.shift()];
+    stats.days[k] = { peak: 0, _v: [] };
+    for (const f of STAT_FIELDS) stats.days[k][f] = 0;
+  }
+  return stats.days[k];
+}
+function bump(field) { statDay()[field]++; stats.totals[field]++; statsDirty = true; }
+function clientIp(req) { return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); }
+function isBot(req) { return BOT_RE.test(String(req.headers['user-agent'] || '')) || !req.headers['user-agent']; }
+function countView(req) {
+  if (isBot(req)) return;
+  bump('views');
+  const d = statDay();
+  const h = crypto.createHash('sha256').update(stats.secret + dayKey() + clientIp(req) + (req.headers['user-agent'] || '')).digest('hex').slice(0, 16);
+  if (!d._v) d._v = [];
+  if (!d._v.includes(h) && d._v.length < 50000) { d._v.push(h); bump('visitors'); }
+}
+function notePlayers() {
+  const n = [...clients.values()].filter(x => x.role).length, d = statDay();
+  if (n > d.peak) { d.peak = n; statsDirty = true; }
+  if (n > stats.peak.count) { stats.peak = { count: n, at: new Date().toISOString() }; statsDirty = true; }
+}
+function saveStats() {
+  if (!statsDirty) return;
+  statsDirty = false;
+  const tmp = STATS_FILE + '.tmp';
+  try { fs.writeFileSync(tmp, JSON.stringify(stats)); fs.renameSync(tmp, STATS_FILE); } catch (e) { statsDirty = true; }
+}
+setInterval(saveStats, 15000).unref();
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveStats(); process.exit(0); });
+const beaconSeen = new Map(); // ip -> last beacon time, to ignore spam
 
 server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'];
@@ -125,6 +196,7 @@ function onMessage(c, text) {
       const r = { code: newCode(), hostId: c.id, hostName: c.name, members: new Set([c.id]), mode: 'coop', map: '', playing: false, created: Date.now() };
       rooms.set(r.code, r);
       c.role = 'host'; c.room = r.code;
+      bump('lobbies'); notePlayers();
       sendJSON(c, { t: 'welcome', id: c.id, role: 'host', room: r.code, port: PORT, pub: publicIp, lan: lanAddresses() });
       console.log('  [+] HOST ' + c.name + ' opened lobby ' + r.code + ' (' + rooms.size + ' lobbies)');
     } else {
@@ -138,6 +210,7 @@ function onMessage(c, text) {
       else { sendJSON(c, { t: 'reject', reason: 'SEVERAL LOBBIES ARE OPEN — PICK ONE FROM THE LIST OR ENTER ITS CODE' }); return; }
       if (r.members.size >= MAX_PLAYERS) { sendJSON(c, { t: 'reject', reason: 'LOBBY ' + r.code + ' IS FULL (' + MAX_PLAYERS + '/' + MAX_PLAYERS + ')' }); return; }
       c.role = 'client'; c.room = r.code; r.members.add(c.id);
+      bump('joins'); notePlayers();
       sendJSON(c, { t: 'welcome', id: c.id, role: 'client', room: r.code });
       sendJSON(clients.get(r.hostId), { t: 'peer', id: c.id, name: c.name });
       console.log('  [+] ' + c.name + ' joined lobby ' + r.code + ' (' + r.members.size + '/' + MAX_PLAYERS + ')');
@@ -159,7 +232,7 @@ function onMessage(c, text) {
     // Keep the public lobby list up to date from the host's own lobby/start messages.
     if (text.startsWith('{"t":"lobby"')) {
       try { const m = JSON.parse(text); r.mode = String(m.mode || r.mode).slice(0, 12); r.map = String(m.map || r.map).slice(0, 24); if (m.back) r.playing = false; } catch (e) {}
-    } else if (text.startsWith('{"t":"start"')) r.playing = true;
+    } else if (text.startsWith('{"t":"start"')) { r.playing = true; bump('matches'); }
     for (const id of r.members) { if (id === c.id) continue; const x = clients.get(id); if (x && x.role === 'client') sendText(x, text); }
   }
 }

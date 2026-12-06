@@ -458,3 +458,108 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* analytics */
+.adm-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary, #a9b7d0);
+}
+
+.adm-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--terminal-green, #7ef2b0);
+  box-shadow: 0 0 8px var(--terminal-green, #7ef2b0);
+}
+
+.adm-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.6rem;
+  margin: 0.4rem 0 1.1rem;
+}
+
+.adm-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--radius-md, 1rem);
+  border: 1px solid var(--border-color, rgba(126, 158, 210, 0.2));
+  background: var(--surface-muted, rgba(126, 158, 245, 0.09));
+  color: var(--text-primary, #e8eefb);
+  text-align: left;
+  transition: border-color 160ms, background 160ms;
+}
+
+.adm-tile:hover,
+.adm-tile.on {
+  border-color: var(--accent, #5eead4);
+}
+
+.adm-tile.on {
+  background: var(--accent-soft, rgba(94, 234, 212, 0.14));
+}
+
+.adm-tile span {
+  font-size: 0.75rem;
+  color: var(--text-muted, #7a89a6);
+}
+
+.adm-tile b {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.adm-tile small {
+  font-size: 0.72rem;
+  color: var(--text-secondary, #a9b7d0);
+}
+
+.adm-chart {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  align-items: end;
+  gap: 0.4rem;
+  height: 170px;
+  padding: 0.5rem 0 0;
+}
+
+.adm-bar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.adm-bar div {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, rgba(94, 234, 212, 0.85), rgba(139, 164, 255, 0.55));
+}
+
+.adm-bar.today div {
+  background: linear-gradient(180deg, #ff9ef0, #8b5cf6);
+  box-shadow: 0 0 14px rgba(255, 43, 214, 0.35);
+}
+
+.adm-bar em {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #a9b7d0);
+}
+
+.adm-bar small {
+  font-size: 0.68rem;
+  color: var(--text-muted, #7a89a6);
+  white-space: nowrap;
+}

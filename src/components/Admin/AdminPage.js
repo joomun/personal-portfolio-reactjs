@@ -14,6 +14,7 @@ import {
   FaCheckCircle,
   FaExclamationTriangle,
   FaTimesCircle,
+  FaChartBar,
 } from "react-icons/fa";
 import "./Admin.css";
 
@@ -194,6 +195,114 @@ function ServiceCard({ svc, allowed, pending, onAction }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- analytics */
+
+const METRICS = [
+  { key: "visitors", label: "Unique visitors" },
+  { key: "views", label: "Page visits" },
+  { key: "solo", label: "Solo runs" },
+  { key: "matches", label: "Matches started" },
+  { key: "lobbies", label: "Lobbies created" },
+  { key: "joins", label: "Players joined" },
+  { key: "peak", label: "Most online at once" },
+];
+
+function lastDays(today, n) {
+  const [y, m, d] = today.split("-").map(Number);
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const dt = new Date(Date.UTC(y, m - 1, d - i));
+    out.push(dt.toISOString().slice(0, 10));
+  }
+  return out;
+}
+
+function Analytics({ token, onAuthError }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [metric, setMetric] = useState("visitors");
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api("/api/admin/analytics", { token });
+      if (d.ok) {
+        setData(d);
+        setError("");
+      } else setError(d.message);
+    } catch (err) {
+      if (err.status === 401) onAuthError();
+      else setError(err.message);
+    }
+  }, [token, onAuthError]);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(() => {
+      if (!document.hidden) load();
+    }, 30000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  if (!data) {
+    return (
+      <section className="adm-card">
+        <h2><FaChartBar /> Players &amp; traffic</h2>
+        <p className="adm-muted">{error || "Loading statistics..."}</p>
+      </section>
+    );
+  }
+
+  const today = data.days[data.today] || {};
+  const days = lastDays(data.today, 14).map((k) => ({ k, v: (data.days[k] || {})[metric] || 0 }));
+  const max = Math.max(1, ...days.map((d) => d.v));
+  const tiles = METRICS.map((m) => ({
+    ...m,
+    today: today[m.key] || 0,
+    total: m.key === "peak" ? data.peak.count : data.totals[m.key] || 0,
+  }));
+
+  return (
+    <section className="adm-card">
+      <div className="adm-section-head">
+        <h2><FaChartBar /> Players &amp; traffic</h2>
+        <span className="adm-live">
+          <i /> {data.live.players} online now · {data.live.lobbies} {data.live.lobbies === 1 ? "lobby" : "lobbies"}
+          {data.live.playing ? ` · ${data.live.playing} in a match` : ""}
+        </span>
+      </div>
+
+      <div className="adm-tiles">
+        {tiles.map((t) => (
+          <button
+            type="button"
+            key={t.key}
+            className={"adm-tile" + (metric === t.key ? " on" : "")}
+            onClick={() => setMetric(t.key)}
+          >
+            <span>{t.label}</span>
+            <b>{t.today}</b>
+            <small>{t.key === "peak" ? `record ${t.total}` : `${t.total} all time`}</small>
+          </button>
+        ))}
+      </div>
+
+      <div className="adm-chart" aria-label={`${METRICS.find((m) => m.key === metric).label}, last 14 days`}>
+        {days.map((d) => (
+          <div key={d.k} className={"adm-bar" + (d.k === data.today ? " today" : "")}>
+            <em>{d.v || ""}</em>
+            <div style={{ height: `${(d.v / max) * 100}%` }} />
+            <small>{d.k.slice(8)}/{d.k.slice(5, 7)}</small>
+          </div>
+        ))}
+      </div>
+      <p className="adm-muted">
+        Today is the highlighted bar. Click a number above to chart it. Counting since{" "}
+        {new Date(data.since).toLocaleDateString()} · bots are ignored and visitors are counted once per day.
+      </p>
+    </section>
   );
 }
 
@@ -430,6 +539,8 @@ function Dashboard({ token, onLogout }) {
           </section>
         </div>
       )}
+
+      <Analytics token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
 
       <Logs token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
     </>
