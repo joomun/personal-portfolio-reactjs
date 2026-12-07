@@ -10,6 +10,7 @@ import {
   FaCube,
   FaRobot,
   FaSyncAlt,
+  FaAndroid,
 } from "react-icons/fa";
 import Particle from "../Particle";
 import "./Game.css";
@@ -18,6 +19,14 @@ const GAME_URL = (
   process.env.REACT_APP_GAME_URL || "https://game.noorpersonalspace.africa"
 ).replace(/\/$/, "");
 const REFRESH_MS = 5000;
+
+// Android beta: joining the Google Group makes you a tester, then you opt in on Google Play.
+// Update these two links if the group name or the app's package name changes.
+const BETA_GROUP_URL =
+  process.env.REACT_APP_BETA_GROUP_URL || "https://groups.google.com/g/neon-rift-beta";
+const BETA_OPTIN_URL =
+  process.env.REACT_APP_BETA_OPTIN_URL ||
+  "https://play.google.com/apps/testing/africa.noorpersonalspace.neonrift";
 
 const MODE_NAMES = {
   coop: "Co-op",
@@ -223,6 +232,37 @@ function GamePage() {
           )}
         </section>
 
+        <section id="beta" className="game-card game-beta">
+          <div className="game-card-head">
+            <h2>
+              <FaAndroid /> Join the Android beta
+            </h2>
+          </div>
+          <p className="game-copy">
+            NEON RIFT is coming to Google Play. Beta testers get the app before everyone
+            else, with solo and online multiplayer, and your feedback shapes the final
+            release. It's free and open to anyone with a Google account.
+          </p>
+          <ol className="game-beta-steps">
+            <li>
+              <a className="btn btn-primary btn-sm" href={BETA_GROUP_URL} target="_blank" rel="noopener noreferrer">
+                1 · Join the tester group
+              </a>
+              <span>Sign in with the Google account you use on your phone and press <b>Join group</b>.</span>
+            </li>
+            <li>
+              <a className="btn btn-outline-primary btn-sm" href={BETA_OPTIN_URL} target="_blank" rel="noopener noreferrer">
+                2 · Become a tester
+              </a>
+              <span>Press <b>Become a tester</b>, then install NEON RIFT from the Google Play link on that page.</span>
+            </li>
+          </ol>
+          <p className="game-hint">
+            Use the same Google account for both steps. It can take a few minutes after joining before the app shows up.
+            You can leave the beta at any time from the same page.
+          </p>
+        </section>
+
         <Row className="g-3 game-facts">
           {FACTS.map((f) => (
             <Col xs={6} md={3} key={f.label}>
@@ -255,7 +295,7 @@ function GamePage() {
             The whole game is a single HTML file. One player's browser runs the
             simulation as the host, and a small Node.js server relays traffic between
             players over WebSockets. Each lobby gets its own 4-letter code, so many
-            groups can play at the same time on one server. It all runs on my own PC.
+            groups can play at the same time on one server. It all runs on my own server.
             Caddy adds HTTPS, and DuckDNS keeps the domain pointed at my home IP when it
             changes.
           </p>

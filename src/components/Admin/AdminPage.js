@@ -307,7 +307,9 @@ function Analytics({ token, onAuthError }) {
       {data.traffic && data.traffic.uncompressedMB > 0 && (
         <p className="adm-muted">
           Multiplayer upload since the game server started: {data.traffic.sentMB} MB sent
-          ({data.traffic.uncompressedMB} MB before compression, {Math.max(0, Math.round((1 - data.traffic.sentMB / data.traffic.uncompressedMB) * 100))}% saved).
+          ({data.traffic.uncompressedMB} MB before compression, {Math.max(0, Math.round((1 - data.traffic.sentMB / data.traffic.uncompressedMB) * 100))}% saved)
+          {data.traffic.compressedConnections !== undefined &&
+            ` · ${data.traffic.compressedConnections} of ${data.traffic.compressedConnections + data.traffic.plainConnections} connections compressed`}.
         </p>
       )}
     </section>

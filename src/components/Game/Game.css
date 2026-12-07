@@ -344,3 +344,10 @@
 .game-announcement--warn b { color: #ffc83d; }
 .game-announcement--maint { border-color: rgba(255, 138, 31, 0.65); background: rgba(255, 138, 31, 0.08); }
 .game-announcement--maint b { color: #ff8a1f; }
+
+/* Android beta sign-up */
+.game-beta h2 svg { color: #3ddc84; margin-right: 0.35rem; vertical-align: -0.12em; }
+.game-beta-steps { list-style: none; padding: 0; margin: 1rem 0 0.6rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.game-beta-steps li { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+.game-beta-steps .btn { min-width: 200px; }
+.game-beta-steps span { opacity: 0.85; font-size: 0.95rem; }

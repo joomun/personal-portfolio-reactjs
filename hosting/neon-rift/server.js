@@ -104,7 +104,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify({
       since: stats.since, today: dayKey(), totals: stats.totals, peak: stats.peak, days,
-      traffic: { sentMB: +(netBytes.sent / 1048576).toFixed(1), uncompressedMB: +(netBytes.raw / 1048576).toFixed(1) },
+      traffic: { sentMB: +(netBytes.sent / 1048576).toFixed(1), uncompressedMB: +(netBytes.raw / 1048576).toFixed(1), compressedConnections: netBytes.zConn, plainConnections: netBytes.plainConn },
       live: { players: [...clients.values()].filter(x => x.role).length, lobbies: rooms.size, playing: [...rooms.values()].filter(r => r.playing).length },
     }));
     return;
@@ -112,6 +112,29 @@ const server = http.createServer((req, res) => {
   if (url === '/lobbies') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
     res.end(JSON.stringify({ lobbies: lobbyList(), max: MAX_PLAYERS, players: [...clients.values()].filter(x => x.role).length }));
+    return;
+  }
+  // Live updates for the Android app: it asks which game version is current, downloads a newer one,
+  // and uses it from the next launch (solo keeps working offline with the saved or bundled copy).
+  // Version = the game file's modification time, so editing the file and restarting NeonRift publishes it.
+  if (url === '/app/game-version' || url === '/app/game.html') {
+    fs.stat(GAME_FILE, (err, st) => {
+      if (err) { res.writeHead(500, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' }); res.end('game file missing'); return; }
+      const v = Math.floor(st.mtimeMs);
+      if (url === '/app/game-version') {
+        fs.readFile(GAME_FILE, 'utf8', (e2, html) => {
+          const m = !e2 && /<meta name="nr-shell-min" content="(\d+)"/.exec(html);
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+          res.end(JSON.stringify({ v, shellMin: m ? +m[1] : 1, bytes: st.size }));
+        });
+        return;
+      }
+      fs.readFile(GAME_FILE, (e2, data) => {
+        if (e2) { res.writeHead(500, { 'Access-Control-Allow-Origin': '*' }); res.end(); return; }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'X-Game-Version': String(v), 'Access-Control-Expose-Headers': 'X-Game-Version' });
+        res.end(data);
+      });
+    });
     return;
   }
   if (url === '/' || url === '/index.html' || url === '/neon_rift.html') {
@@ -196,6 +219,7 @@ server.on('upgrade', (req, socket) => {
   // Compression (permessage-deflate): browsers offer it; game snapshots are JSON and shrink 3-5x,
   // which matters because every snapshot is copied to every player and home upload speed is the limit.
   const deflate = /permessage-deflate/i.test(String(req.headers['sec-websocket-extensions'] || ''));
+  if (deflate) netBytes.zConn++; else netBytes.plainConn++;   // shown on /admin: are connections arriving with compression offered?
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n' +
     (deflate ? 'Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover\r\n' : '') + '\r\n');
   socket.setNoDelay(true);
@@ -273,7 +297,7 @@ function sendMsg(c, m) {
   if (c.deflate && m.raw.length >= 120) { const z = m.z(); netBytes.raw += m.raw.length; netBytes.sent += z.length; sendFrame(c, 0x1, z, true); }
   else { netBytes.raw += m.raw.length; netBytes.sent += m.raw.length; sendFrame(c, 0x1, m.raw); }
 }
-const netBytes = { raw: 0, sent: 0 };   // shown in /stats so you can see how much compression saves
+const netBytes = { raw: 0, sent: 0, zConn: 0, plainConn: 0 };   // shown in /stats so you can see how much compression saves
 const sendText = (c, s) => sendMsg(c, outMsg(s));
 const sendJSON = (c, o) => sendText(c, JSON.stringify(o));
 

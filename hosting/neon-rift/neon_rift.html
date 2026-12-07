@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="nr-shell-min" content="1">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -393,7 +394,7 @@ body.touch .wslot{width:50px;height:52px;pointer-events:auto;touch-action:none}
 body.touch .wslot canvas{width:26px;height:26px}
 body.touch .wslot.active{transform:translateY(-3px)}
 body.touch .pwbar{bottom:80px}
-body.touch .mp-offer{bottom:112px}
+body.touch .mp-offer{bottom:86px;transform:translateX(-50%) scale(.78);transform-origin:bottom center}
 body.touch #toasts{bottom:84px;top:auto;flex-direction:column-reverse}
 body.touch .scoreboard{top:84px;left:8px;transform:scale(.66);transform-origin:top left;opacity:.85}
 body.touch #banner{top:25%}
@@ -626,7 +627,7 @@ body.touch .menu-foot.touch-only{display:block}
       <button class="btn" id="btnMP">MULTIPLAYER</button>
       <button class="btn" id="btnHow">HOW TO PLAY</button>
       <button class="btn" id="btnBuilds">BUILDS <span class="newtag">NEW</span></button>
-      <button class="btn" id="btnNotes">PATCH NOTES <span class="newtag">v2.6</span></button>
+      <button class="btn" id="btnNotes">PATCH NOTES <span class="newtag">v2.8</span></button>
       <button class="btn" id="btnSettings">SETTINGS</button>
     </div>
     <div class="menu-row">
@@ -634,11 +635,12 @@ body.touch .menu-foot.touch-only{display:block}
       <button class="chip-btn" id="btnRole">ROLE: ASSAULT</button>
       <button class="chip-btn" id="btnMap">ARENA: THE GRID</button>
       <button class="chip-btn" id="btnSound">SOUND: ON</button>
+      <button class="chip-btn fs-btn" id="btnFull">FULLSCREEN</button>
     </div>
     <div class="menu-best" id="menuBest"></div>
   </div>
   <div class="menu-foot touch-only">LEFT THUMB MOVE · RIGHT THUMB AIM &amp; FIRE · TAP RIGHT TO DASH · BUTTONS FOR ABILITY / ULT / WEAPONS</div>
-  <div class="menu-foot desk-only">WASD MOVE · MOUSE AIM · LMB FIRE · SPACE DASH · E ABILITY · R ULTIMATE · 1-3 / Q WEAPONS · TAB STATS · ESC PAUSE</div>
+  <div class="menu-foot desk-only">WASD MOVE · MOUSE AIM · LMB FIRE · SPACE DASH · E ABILITY · R ULTIMATE · 1-3 / Q WEAPONS · TAB STATS · F FULLSCREEN · ESC PAUSE</div>
 </section>
 
 <section class="screen dim" id="scrHow">
@@ -735,6 +737,7 @@ body.touch .menu-foot.touch-only{display:block}
       <button class="btn" id="btnPauseBots" style="display:none">BOTS: OFF</button>
       <button class="btn" id="btnPauseBuilds">BUILDS</button>
       <button class="btn" id="btnPauseSettings">SETTINGS</button>
+      <button class="btn fs-btn" id="btnPauseFull">FULLSCREEN</button>
       <button class="btn" id="btnPauseMenu">MAIN MENU</button>
     </div>
   </div>
@@ -3058,8 +3061,9 @@ function update(dt) {
   decayFx(dt);
   checkEnd(dt);
   // upgrades
-  if (!isMP()) { if (P.pending > 0 && isAlive(P) && state === 'playing' && !G.ended) openLevelUp(); }
-  else for (const p of players) if (p.pending > 0 && !p.offer && G.waveState !== 'warp') sendOffer(p);
+  // Level-ups (solo and multiplayer): a small offer at the bottom of the screen, the game keeps running.
+  // With Builds set to AUTO-PICK (the default) the build's next augment is taken after a short countdown.
+  for (const p of players) if (p.pending > 0 && !p.offer && isAlive(p) && G.waveState !== 'warp' && !G.ended) sendOffer(p);
 }
 function decayFx(dt) {
   G.trauma = Math.max(0, G.trauma - dt * 1.6);
@@ -4853,6 +4857,12 @@ function renderMenu() {
 // =====================================================================
 const TAGC = { NEW: '#00f0ff', BUFF: '#5dffa8', NERF: '#ff6680', CHANGE: '#ffc83d', EVENT: '#ff8a1f' };
 const PATCHES = [
+  { v: '2.8', title: 'YOUR FEEDBACK', lead: 'Thank you to everyone who played and sent feedback. This update is built from your comments.', cards: [
+    { tag: 'CHANGE', t: 'LEVEL-UPS WITHOUT THE PAUSE', wide: true, items: ['Solo level-ups no longer stop the game: three small cards appear at the bottom while you keep playing', 'Your build picks the right augment for you after a short countdown (Builds → AUTO-PICK, now the default)', 'Want a different one? Tap a card, or press Z · X · C on PC'] },
+    { tag: 'NEW', t: 'FULLSCREEN', items: ['FULLSCREEN button on the main menu and in the pause menu', 'Press F during a run to switch, so your mouse never drifts out of the window'] },
+    { tag: 'CHANGE', t: 'CLEANER PHONE SCREEN', items: ['Smaller wave and event titles, fewer pop-up messages', 'Teammates\' ultimates show as one small line instead of filling the screen', 'Level-up cards sit just above your weapons, never over your character'] },
+    { tag: 'NEW', t: 'HUD & NEWS', items: ['FPS and ping readout beside TIME and KILLS', 'News and maintenance notices appear on the main menu', 'Clear message when the online servers are unavailable (solo still works)'] }
+  ] },
   { v: '2.7', title: 'RIFT FPS', lead: 'A new game mode puts you inside the Rift: the full co-op survival game, played in first person in real 3D.', cards: [
     { tag: 'NEW', t: 'RIFT FPS MODE', wide: true, items: ['Pick <b>MODE → RIFT FPS · 3D</b> on the class screen for solo, or <b>RIFT FPS</b> in a multiplayer lobby', 'Same waves, bosses, sectors, builds, Rift Pressure and revives as Co-op', 'Mouse to look (click the game to lock your aim), WASD to move relative to your view, SPACE to dash, abilities fire where you look'] },
     { tag: 'NEW', t: '3D ARENA', items: ['Arenas, walls and hazards rebuilt in 3D with neon lighting and fog that follow each sector theme', 'Enemies are hovering neon machines; bosses tower over you with orbiting armour', 'Projectiles, explosions and muzzle flashes light up the arena'] },
@@ -5060,7 +5070,8 @@ function fmtNum(n) { n = Math.round(n); return n >= 1e6 ? (n / 1e6).toFixed(1) +
 // AUTO mode picks it for you after a short countdown.
 // =====================================================================
 if (!settings.builds) settings.builds = {};
-if (!settings.buildFollow) settings.buildFollow = 'guide';   // off | guide | auto
+if (!settings.buildFollow) settings.buildFollow = 'auto';   // off | guide | auto
+if (!settings.bfAuto) { if (settings.buildFollow === 'guide') settings.buildFollow = 'auto'; settings.bfAuto = 1; }   // one-time move to the new default
 const PHASE_NAMES = ['EARLY GAME', 'MID GAME', 'LATE GAME'];
 const BUILD_TAGS = ['DPS', 'CRIT', 'TANK', 'HEALER', 'ABILITY', 'ULTIMATE', 'SAFE', 'BOSS', 'FARM', 'SPEED'];
 const B = (id, role, name, tags, desc, early, mid, late) => ({ id, role, name, author: 'NEON RIFT', featured: true, tags, desc, phases: [early, mid, late] });
@@ -5411,6 +5422,24 @@ function touchEnable(on) {
   resize(); if (P && G.inRun) buildWeaponSlots();
 }
 function touchAutoDetect() { touchEnable(settings.touch === 'on' || (settings.touch === 'auto' && coarse())); }
+function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function toggleFullscreen() {
+  const el = document.documentElement;
+  try {
+    if (isFull()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => toast('FULLSCREEN NOT AVAILABLE — TRY F11', C.org));
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else toast('FULLSCREEN NOT AVAILABLE — TRY F11', C.org);
+  } catch (e) { toast('FULLSCREEN NOT AVAILABLE — TRY F11', C.org); }
+}
+function refreshFullBtns() {
+  document.querySelectorAll('.fs-btn').forEach(b => {
+    b.style.display = CFG.app ? 'none' : '';
+    b.textContent = isFull() ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
+  });
+}
+document.addEventListener('fullscreenchange', refreshFullBtns);
+document.addEventListener('webkitfullscreenchange', refreshFullBtns);
 function goFullscreen() {
   if (!TOUCH.on) return;
   const el = document.documentElement;
@@ -6487,6 +6516,9 @@ wireBtn('btnJoin', () => { goFullscreen(); netConnect('join'); });
 wireBtn('btnMPBack', () => { netClose(); showScreen('menu'); });
 wireBtn('btnStart', hostStartMatch);
 wireBtn('btnLeave', toMenu);
+wireBtn('btnFull', toggleFullscreen);
+wireBtn('btnPauseFull', toggleFullscreen);
+refreshFullBtns();
 wireBtn('btnSound', () => { settings.muted = !settings.muted; saveSettings(); SFX.apply(); refreshMenu(); });
 wireBtn('btnRole', () => { const i = ROLE_ORDER.indexOf(settings.role || 'assault'); settings.role = ROLE_ORDER[(i + 1) % ROLE_ORDER.length]; saveSettings(); refreshMenu(); toast(ROLES[settings.role].name + ': ' + ROLES[settings.role].desc.split('[E]')[0].trim(), ROLES[settings.role].color); });
 wireBtn('btnMap', () => { const i = MAP_ORDER.indexOf(G.map); G.map = MAP_ORDER[(i + 1) % MAP_ORDER.length]; settings.map = G.map; saveSettings(); refreshMenu(); });
@@ -6546,7 +6578,8 @@ window.addEventListener('keydown', e => {
     else if (k === 'KeyR') useUlt();
     else if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3') equip(classWeapons(P)[+k.slice(5) - 1]);
     else if (k === 'KeyQ') cycleWeapon(1);
-    else if (isMP() && P.offer && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) pickMp(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2);
+    else if (k === 'KeyF' && !CFG.app) toggleFullscreen();
+    else if (P.offer && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) pickMp(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2);
   } else if (state === 'levelup') {
     if (k === 'Digit1' || k === 'Numpad1') pickUpgrade(0); else if (k === 'Digit2' || k === 'Numpad2') pickUpgrade(1); else if (k === 'Digit3' || k === 'Numpad3') pickUpgrade(2);
   }
