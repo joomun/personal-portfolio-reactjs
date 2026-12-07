@@ -164,6 +164,36 @@ function GamePage() {
               {announcement.text}
             </p>
           )}
+          <section id="beta" className="game-card game-beta">
+            <div className="game-card-head">
+              <h2>
+                <FaAndroid /> Join the Android beta
+              </h2>
+            </div>
+            <p className="game-copy">
+              NEON RIFT is coming to Google Play. Beta testers get the app before everyone
+              else, with solo and online multiplayer, and your feedback shapes the final
+              release. It's free and open to anyone with a Google account.
+            </p>
+            <ol className="game-beta-steps">
+              <li>
+                <a className="btn btn-primary btn-sm" href={BETA_GROUP_URL} target="_blank" rel="noopener noreferrer">
+                  1 · Join the tester group
+                </a>
+                <span>Sign in with the Google account you use on your phone and press <b>Join group</b>.</span>
+              </li>
+              <li>
+                <a className="btn btn-outline-primary btn-sm" href={BETA_OPTIN_URL} target="_blank" rel="noopener noreferrer">
+                  2 · Become a tester
+                </a>
+                <span>Press <b>Become a tester</b>, then install NEON RIFT from the Google Play link on that page.</span>
+              </li>
+            </ol>
+            <p className="game-hint">
+              Use the same Google account for both steps. It can take a few minutes after joining before the app shows up.
+              You can leave the beta at any time from the same page.
+            </p>
+          </section>
           <div className="game-cta">
             <a className="btn btn-primary game-btn" href={GAME_URL} target="_blank" rel="noopener noreferrer">
               <FaPlay /> Play now
@@ -230,37 +260,6 @@ function GamePage() {
               })}
             </ul>
           )}
-        </section>
-
-        <section id="beta" className="game-card game-beta">
-          <div className="game-card-head">
-            <h2>
-              <FaAndroid /> Join the Android beta
-            </h2>
-          </div>
-          <p className="game-copy">
-            NEON RIFT is coming to Google Play. Beta testers get the app before everyone
-            else, with solo and online multiplayer, and your feedback shapes the final
-            release. It's free and open to anyone with a Google account.
-          </p>
-          <ol className="game-beta-steps">
-            <li>
-              <a className="btn btn-primary btn-sm" href={BETA_GROUP_URL} target="_blank" rel="noopener noreferrer">
-                1 · Join the tester group
-              </a>
-              <span>Sign in with the Google account you use on your phone and press <b>Join group</b>.</span>
-            </li>
-            <li>
-              <a className="btn btn-outline-primary btn-sm" href={BETA_OPTIN_URL} target="_blank" rel="noopener noreferrer">
-                2 · Become a tester
-              </a>
-              <span>Press <b>Become a tester</b>, then install NEON RIFT from the Google Play link on that page.</span>
-            </li>
-          </ol>
-          <p className="game-hint">
-            Use the same Google account for both steps. It can take a few minutes after joining before the app shows up.
-            You can leave the beta at any time from the same page.
-          </p>
         </section>
 
         <Row className="g-3 game-facts">

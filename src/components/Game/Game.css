@@ -325,8 +325,10 @@
   display: flex;
   gap: 0.7rem;
   align-items: baseline;
-  margin: 0.9rem 0 0;
+  margin: 0.9rem auto 0;
   padding: 0.65rem 0.95rem;
+  justify-content: center;
+  text-align: center;
   border-radius: 0.8rem;
   border: 1px solid rgba(0, 240, 255, 0.55);
   background: rgba(0, 240, 255, 0.08);
@@ -351,3 +353,6 @@
 .game-beta-steps li { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
 .game-beta-steps .btn { min-width: 200px; }
 .game-beta-steps span { opacity: 0.85; font-size: 0.95rem; }
+
+/* beta sign-up sits in the hero, above the Play buttons */
+.game-hero .game-beta { text-align: left; margin: 1.6rem auto 0.4rem; max-width: 980px; }
