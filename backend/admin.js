@@ -11,10 +11,19 @@ const { execFile } = require('child_process');
 const HOSTING_DIR = path.join(__dirname, '..', 'hosting');
 const LOG_DIR = path.join(HOSTING_DIR, 'logs');
 const CONTROL_SCRIPT = path.join(HOSTING_DIR, 'service-control.ps1');
-const SERVICES = ['Backend', 'NeonRift', 'Caddy', 'DuckDNS'];
+const SERVICES = ['Backend', 'NeonRift', 'Caddy', 'DuckDNS', 'LLM'];
 const DOMAINS = ['api.noorpersonalspace.africa', 'game.noorpersonalspace.africa'];
 const DUCKDNS_HOST = 'noorpersonalspace.duckdns.org';
 const GAME_PORT = 8080;
+
+// Local LLM dashboard (analysis-of-local-llm). Its port is PORT in hosting/llm.env (default 3100).
+function llmPort() {
+  try {
+    const m = fs.readFileSync(path.join(HOSTING_DIR, 'llm.env'), 'utf8').match(/^\s*PORT\s*=\s*(\d+)/m);
+    if (m) return Number(m[1]);
+  } catch { /* no env file yet */ }
+  return 3100;
+}
 
 // Actions that would cut off the admin panel itself are not offered:
 // stopping Backend or Caddy would leave no way back in from the browser.
@@ -23,6 +32,7 @@ const ALLOWED = {
   NeonRift: ['start', 'stop', 'restart'],
   Caddy: ['restart'],
   DuckDNS: ['start', 'stop', 'restart'],
+  LLM: ['start', 'stop', 'restart'],
 };
 
 function runControl(action, name) {
@@ -67,9 +77,9 @@ function checkGame() {
   });
 }
 
-function getJson(pathname) {
+function getJson(pathname, port = GAME_PORT, timeout = 3000) {
   return new Promise((resolve) => {
-    const req = http.get({ host: '127.0.0.1', port: GAME_PORT, path: pathname, timeout: 3000 }, (res) => {
+    const req = http.get({ host: '127.0.0.1', port, path: pathname, timeout }, (res) => {
       let raw = '';
       res.on('data', (c) => { raw += c; });
       res.on('end', () => {
@@ -242,6 +252,52 @@ function registerAdminRoutes(app, { authRequired, log, getPublicIp }) {
     const r = await sendJson('DELETE', '/announcement');
     if (!r) return res.status(503).json({ ok: false, message: OFFLINE });
     return res.json(r.data);
+  });
+
+  // Local LLM: read-only summary from the LLM dashboard on this PC (its control actions stay local-only).
+  app.get('/api/admin/llm', authRequired, async (req, res) => {
+    const port = llmPort();
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const [setup, sys, perf] = await Promise.all([
+      getJson('/api/setup-status', port, 8000),
+      getJson('/api/system', port, 8000),
+      getJson(`/api/performance-data?date=${today}`, port, 10000),
+    ]);
+    if (!setup && !sys && !perf) {
+      return res.json({ ok: false, port, message: `The LLM dashboard is not answering on port ${port}. Start the LLM service.` });
+    }
+    const health = (perf && perf.health) || {};
+    return res.json({
+      ok: true,
+      port,
+      today,
+      lms: setup ? setup.lms : null,
+      logs: setup ? setup.logs : null,
+      models: setup ? {
+        available: setup.models.available,
+        loaded: (setup.models.loaded || []).map((m) => ({
+          key: m.key,
+          context: m.config.context_length || null,
+          parallel: m.config.parallel || null,
+          flash: m.config.flash_attention,
+        })),
+      } : null,
+      embedding: setup ? setup.embedding : null,
+      system: sys ? { cpu: sys.cpu && sys.cpu.pct, cpuModel: sys.cpu && sys.cpu.model, ram: sys.ram, gpu: sys.gpu, llm: sys.llm && { rssMb: sys.llm.rssMb, cpuPct: sys.llm.cpuPct, processes: (sys.llm.processes || []).length }, uptimeSec: sys.host && sys.host.uptimeSec } : null,
+      usage: perf ? {
+        requests: perf.stats.totalTasks,
+        genTokens: perf.stats.totalGenTokens,
+        promptTokens: perf.stats.totalPromptTokens,
+        genTps: perf.overall.genTps,
+        promptTps: perf.overall.promptTps,
+        warnings: health.warnings || 0,
+        errors: health.errors || 0,
+        models: (perf.models || []).sort((a, b) => b.tasks - a.tasks).slice(0, 6)
+          .map((m) => ({ name: m.name, tasks: m.tasks, genTps: m.genTps, lastUsed: m.lastUsed, errors: m.errors })),
+        recentErrors: (health.recent || []).filter((e) => e.level === 'error').slice(0, 5),
+      } : null,
+    });
   });
 
   app.get('/api/admin/logs/:name', authRequired, (req, res) => {

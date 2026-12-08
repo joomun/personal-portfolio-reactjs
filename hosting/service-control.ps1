@@ -7,11 +7,11 @@
 # So "restart" just ends the program and lets that loop start it again.
 param(
     [ValidateSet('status', 'start', 'stop', 'restart')] [string] $Action = 'status',
-    [ValidateSet('', 'Backend', 'NeonRift', 'Caddy', 'DuckDNS')] [string] $Name = ''
+    [ValidateSet('', 'Backend', 'NeonRift', 'Caddy', 'DuckDNS', 'LLM')] [string] $Name = ''
 )
 $ErrorActionPreference = 'Stop'
 $TaskPath = '\Hosting\'
-$Names = 'Backend', 'NeonRift', 'Caddy', 'DuckDNS'
+$Names = 'Backend', 'NeonRift', 'Caddy', 'DuckDNS', 'LLM'
 
 function Get-Runner([string] $n) {
     $needle = [regex]::Escape("\logs\$n.log")

@@ -5,6 +5,7 @@
 | Portfolio (React) | (Vercel) | https://www.noorpersonalspace.africa |
 | IP monitor backend (`backend/server.js`) | 4000 | https://api.noorpersonalspace.africa |
 | NEON RIFT game (`hosting/neon-rift/server.js`) | 8080 | https://game.noorpersonalspace.africa |
+| Local LLM dashboard (`analysis-of-local-llm/Node Interface/server.js`) | 3100 | none (this PC only; status shows in `/admin`) |
 
 Caddy (ports 80/443) adds HTTPS in front of both servers. DuckDNS keeps
 `noorpersonalspace.duckdns.org` on your current IP, and the `api` and `game`
@@ -28,6 +29,20 @@ records in cloud.mu are CNAMEs to it.
 
 After that, everything starts on boot, including before you log in. Your tasks are
 in Task Scheduler under the **Hosting** folder, and the logs are in `hosting\logs\`.
+
+## Local LLM dashboard
+
+If the folder `Desktop\git\git\analysis-of-local-llm\Node Interface` exists, `setup-windows.ps1`
+also creates an **LLM** task that starts the dashboard at boot on port 3100, and writes
+`hosting\llm.env` (not committed) with your user folder, so the task finds LM Studio's logs and
+the `lms` command even though it runs as SYSTEM. Use `-LlmDir "<path>"` if the folder moves.
+
+- Full dashboard: http://localhost:3100 on this PC.
+- Remote: the **Local LLM** section in `/admin` shows LM Studio status, loaded models, CPU/RAM/GPU,
+  today's requests and speed, and errors. Its start/stop/restart buttons and logs work like the others.
+- Loading and unloading models stays on the PC (the dashboard only allows control from this computer).
+- The dashboard does not start LM Studio itself. For models to be ready after a power cut, turn on
+  LM Studio's own "start at login" option and Windows automatic sign-in.
 
 ## Day to day
 

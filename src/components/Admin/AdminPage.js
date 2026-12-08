@@ -16,6 +16,7 @@ import {
   FaTimesCircle,
   FaChartBar,
   FaBullhorn,
+  FaBrain,
 } from "react-icons/fa";
 import "./Admin.css";
 
@@ -34,6 +35,7 @@ const SERVICE_INFO = {
   NeonRift: { icon: <FaGamepad />, label: "NEON RIFT server", desc: "Game page and lobby relay · port 8080" },
   Caddy: { icon: <FaLock />, label: "Caddy (HTTPS)", desc: "Certificates and routing for api.* and game.* · ports 80/443" },
   DuckDNS: { icon: <FaGlobe />, label: "DuckDNS updater", desc: "Keeps the domain on your home IP · every 5 minutes" },
+  LLM: { icon: <FaBrain />, label: "Local LLM dashboard", desc: "LM Studio monitor (analysis-of-local-llm) · port 3100" },
 };
 
 const MODE_NAMES = { coop: "Co-op", pvp: "Deathmatch", fps: "Rift FPS", mix: "Rift Royale" };
@@ -439,6 +441,178 @@ function Announcement({ token, onAuthError }) {
   );
 }
 
+/* ---------------------------------------------------------------- local LLM */
+
+function pct(v) {
+  return v == null ? "—" : `${Math.round(v)}%`;
+}
+
+function Meter({ value }) {
+  const v = Math.max(0, Math.min(100, value || 0));
+  const tone = v >= 90 ? "bad" : v >= 75 ? "warn" : "ok";
+  return (
+    <div className={`adm-meter adm-meter--${tone}`}>
+      <div style={{ width: `${v}%` }} />
+    </div>
+  );
+}
+
+function LocalLLM({ token, onAuthError }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api("/api/admin/llm", { token });
+      setData(d);
+      setError(d.ok ? "" : d.message);
+    } catch (err) {
+      if (err.status === 401) onAuthError();
+      else setError(err.message);
+    }
+  }, [token, onAuthError]);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(() => {
+      if (!document.hidden) load();
+    }, 10000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const head = (
+    <div className="adm-section-head">
+      <h2><FaBrain /> Local LLM</h2>
+      <span className="adm-muted" style={{ margin: 0 }}>
+        LM Studio on this PC{data && data.ok ? ` · full dashboard at localhost:${data.port} (on the PC only)` : ""}
+      </span>
+    </div>
+  );
+
+  if (!data || !data.ok) {
+    return (
+      <section className="adm-card">
+        {head}
+        <p className="adm-muted">{error || "Loading..."}</p>
+      </section>
+    );
+  }
+
+  const { lms, logs, models, system: sys, usage, embedding } = data;
+  const gpu = sys && sys.gpu;
+  const ram = sys && sys.ram;
+  const vram = gpu && gpu.memTotalMb ? (100 * gpu.memUsedMb) / gpu.memTotalMb : null;
+
+  return (
+    <section className="adm-card">
+      {head}
+      <div className="adm-llm-grid">
+        <div>
+          <h3>LM Studio</h3>
+          <div className="adm-row">
+            <span>Model API</span>
+            {lms && lms.reachable ? <Pill tone="ok">Online</Pill> : <Pill tone="bad">Offline</Pill>}
+          </div>
+          <div className="adm-row"><span>Address</span><code>{(lms && lms.url) || "—"}</code></div>
+          <div className="adm-row">
+            <span>Server logs</span>
+            {logs && logs.found ? <Pill tone="ok">{logs.days} days</Pill> : <Pill tone="warn">Not found</Pill>}
+          </div>
+          {lms && !lms.reachable && (
+            <p className="adm-muted">Open LM Studio (Bionic) and turn on Settings → Local Model API.</p>
+          )}
+          {logs && !logs.found && (
+            <p className="adm-muted">Check USERPROFILE in hosting\llm.env, then restart the LLM service.</p>
+          )}
+          <h3>Loaded models</h3>
+          {models && models.loaded.length ? (
+            <ul className="adm-lobbies">
+              {models.loaded.map((m, i) => (
+                <li key={`${m.key}-${i}`}>
+                  <code>{m.key}</code>
+                  <span>{m.context ? `${Math.round(m.context / 1024)}k ctx` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="adm-muted">No model loaded{models ? ` · ${models.available} downloaded` : ""}.</p>
+          )}
+          {embedding && embedding.available.length > 0 && (
+            <p className="adm-muted">Embedding model {embedding.loaded ? "loaded" : "available, not loaded"}.</p>
+          )}
+        </div>
+
+        <div>
+          <h3>Hardware</h3>
+          <div className="adm-row"><span>CPU</span><b>{pct(sys && sys.cpu)}</b></div>
+          <Meter value={sys && sys.cpu} />
+          <div className="adm-row">
+            <span>RAM</span>
+            <b>{ram && ram.usedMb != null ? `${(ram.usedMb / 1024).toFixed(1)} / ${(ram.totalMb / 1024).toFixed(0)} GB` : "—"}</b>
+          </div>
+          <Meter value={ram && ram.pct} />
+          {gpu ? (
+            <>
+              <div className="adm-row"><span>{gpu.name}</span><b>{pct(gpu.utilPct)}</b></div>
+              <Meter value={gpu.utilPct} />
+              <div className="adm-row">
+                <span>VRAM</span>
+                <b>{(gpu.memUsedMb / 1024).toFixed(1)} / {(gpu.memTotalMb / 1024).toFixed(0)} GB</b>
+              </div>
+              <Meter value={vram} />
+              <div className="adm-row">
+                <span>Temperature · power</span>
+                <b>{gpu.tempC != null ? `${gpu.tempC}°C` : "—"} · {gpu.powerW != null ? `${Math.round(gpu.powerW)} W` : "—"}</b>
+              </div>
+            </>
+          ) : (
+            <p className="adm-muted">No NVIDIA GPU reading (nvidia-smi not found).</p>
+          )}
+          {sys && sys.llm && sys.llm.processes > 0 && (
+            <p className="adm-muted">
+              LLM processes: {sys.llm.processes} · {sys.llm.rssMb != null ? `${Math.round(sys.llm.rssMb)} MB RAM` : ""}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <h3>Today</h3>
+          {usage && usage.requests ? (
+            <>
+              <p className="adm-big">
+                {usage.requests} <small>requests</small> · {usage.genTps != null ? usage.genTps : "—"} <small>tok/s</small>
+              </p>
+              <div className="adm-row"><span>Tokens generated</span><b>{usage.genTokens.toLocaleString()}</b></div>
+              <div className="adm-row"><span>Prompt speed</span><b>{usage.promptTps != null ? `${usage.promptTps} tok/s` : "—"}</b></div>
+              <div className="adm-row">
+                <span>Warnings · errors</span>
+                <Pill tone={usage.errors ? "bad" : usage.warnings ? "warn" : "ok"}>{usage.warnings} · {usage.errors}</Pill>
+              </div>
+              <ul className="adm-lobbies">
+                {usage.models.map((m) => (
+                  <li key={m.name}>
+                    <code>{m.name}</code>
+                    <small>{m.tasks} req</small>
+                    <span>{m.genTps != null ? `${m.genTps} tok/s` : ""}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="adm-muted">No requests yet today.</p>
+          )}
+          {usage && usage.recentErrors.length > 0 && (
+            <div className="adm-log">
+              <div className="adm-log-head"><b>Latest errors</b></div>
+              <pre>{usage.recentErrors.map((e) => `${e.ts || ""} ${e.model || ""}\n  ${e.message}`).join("\n")}</pre>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ---------------------------------------------------------------- logs */
 
 function Logs({ token, onAuthError }) {
@@ -522,7 +696,9 @@ function Dashboard({ token, onLogout }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const runAction = async (name, action) => {
-    const confirmText = ACTION_INFO[action].confirm;
+    const confirmText = name === "LLM" && action === "stop"
+      ? "Stop {name}? The LLM status here stays empty until you start it again."
+      : ACTION_INFO[action].confirm;
     if (confirmText && !window.confirm(confirmText.replace("{name}", SERVICE_INFO[name].label))) return;
     setPending((p) => ({ ...p, [name]: action }));
     try {
@@ -546,7 +722,9 @@ function Dashboard({ token, onLogout }) {
 
   const problems = [];
   services.forEach((s) => {
-    if (!s.installed) problems.push(`${s.name} is not installed`);
+    if (!s.installed) {
+      if (s.name !== "LLM") problems.push(`${s.name} is not installed`);
+    }
     else if (s.name !== "DuckDNS" && !s.running) problems.push(`${s.name} is not running`);
     else if (s.name === "DuckDNS" && !s.running) problems.push("DuckDNS updates are failing or paused");
   });
@@ -672,6 +850,8 @@ function Dashboard({ token, onLogout }) {
           </section>
         </div>
       )}
+
+      <LocalLLM token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
 
       <Announcement token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
 

@@ -10,7 +10,12 @@
 #   NeonRift  node hosting\neon-rift\server.js (port 8080)
 #   Caddy     HTTPS for api.* and game.*      (ports 80 and 443)
 #   DuckDNS   updates your IP every 5 minutes
-param([switch] $Remove)
+#   LLM       local LLM dashboard (analysis-of-local-llm, port 3100), if that folder exists
+param(
+    [switch] $Remove,
+    # The local LLM dashboard ("Node Interface" folder of analysis-of-local-llm).
+    [string] $LlmDir = (Join-Path $env:USERPROFILE 'Desktop\git\git\analysis-of-local-llm\Node Interface')
+)
 $ErrorActionPreference = 'Stop'
 
 $Root    = $PSScriptRoot
@@ -21,7 +26,8 @@ $Caddy   = Join-Path $Root 'caddy\caddy.exe'
 $Logs    = Join-Path $Root 'logs'
 $Runner  = Join-Path $Root 'run-forever.ps1'
 $TaskDir = '\Hosting\'
-$Names   = 'Backend', 'NeonRift', 'Caddy', 'DuckDNS'
+$Names   = 'Backend', 'NeonRift', 'Caddy', 'DuckDNS', 'LLM'
+$LlmEnv  = Join-Path $Root 'llm.env'
 
 # Stops only this project's servers (node ... server.js, caddy, and their keep-alive loops).
 function Stop-OldServers {
@@ -71,6 +77,30 @@ if (-not (Test-Path (Join-Path $Backend 'node_modules'))) {
 }
 New-Item -ItemType Directory -Force $Logs | Out-Null
 
+# ---------- local LLM dashboard (optional)
+$HasLlm = Test-Path (Join-Path $LlmDir 'server.js')
+if ($HasLlm) {
+    if (-not (Test-Path (Join-Path $LlmDir 'node_modules'))) {
+        Write-Host 'Installing LLM dashboard packages (npm install)...'
+        Push-Location $LlmDir; & npm.cmd install --omit=dev; Pop-Location
+        if ($LASTEXITCODE -ne 0) { Fail 'npm install failed in the LLM dashboard folder.' }
+    }
+    # The task runs as SYSTEM, so point it at YOUR user folder: that is where LM Studio keeps
+    # its logs (.lmstudio) and the lms command. Edit llm.env to change the port or add LMSTUDIO_URL / LM_API_TOKEN.
+    if (-not (Test-Path $LlmEnv)) {
+        @(
+            '# Environment for the LLM dashboard task (read by run-forever.ps1). Not committed to git.'
+            "USERPROFILE=$env:USERPROFILE"
+            "HOME=$env:USERPROFILE"
+            'PORT=3100'
+            '# LMSTUDIO_URL=http://localhost:1234'
+            '# LM_API_TOKEN='
+        ) | Set-Content -Encoding ASCII $LlmEnv
+    }
+} else {
+    Write-Host "LLM dashboard not found in $LlmDir, skipping it (run again with -LlmDir <path> to add it)." -ForegroundColor Yellow
+}
+
 # ---------- firewall: only 80 and 443 are opened (4000 and 8080 stay private)
 foreach ($r in @(@{ Name = 'Hosting HTTP 80'; Port = 80 }, @{ Name = 'Hosting HTTPS 443'; Port = 443 })) {
     if (-not (Get-NetFirewallRule -DisplayName $r.Name -ErrorAction SilentlyContinue)) {
@@ -84,9 +114,10 @@ $longRun   = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGo
                -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 $PS = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
-function Add-Service($name, $exe, $arguments, $workDir) {
+function Add-Service($name, $exe, $arguments, $workDir, $envFile = '') {
     $log  = Join-Path $Logs "$name.log"
     $taskArgs = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Runner`" -Exe `"$exe`" -Arguments `"$arguments`" -WorkDir `"$workDir`" -Log `"$log`""
+    if ($envFile) { $taskArgs += " -EnvFile `"$envFile`"" }
     $act  = New-ScheduledTaskAction -Execute $PS -Argument $taskArgs -WorkingDirectory $workDir
     Stop-ScheduledTask -TaskName $name -TaskPath $TaskDir -ErrorAction SilentlyContinue
     Register-ScheduledTask -TaskName $name -TaskPath $TaskDir -Action $act -Trigger (New-ScheduledTaskTrigger -AtStartup) `
@@ -99,6 +130,7 @@ Stop-OldServers
 Add-Service 'Backend'  $Node  'server.js'                                       $Backend
 Add-Service 'NeonRift' $Node  'server.js 8080'                                  $Game
 Add-Service 'Caddy'    $Caddy 'run --config Caddyfile --adapter caddyfile' $Root
+if ($HasLlm) { Add-Service 'LLM' $Node 'server.js' $LlmDir $LlmEnv }
 
 $ddnsAct  = New-ScheduledTaskAction -Execute $PS -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Root\duckdns-update.ps1`""
 $every5   = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
@@ -106,7 +138,9 @@ $ddnsSet  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 Register-ScheduledTask -TaskName 'DuckDNS' -TaskPath $TaskDir -Action $ddnsAct -Trigger @((New-ScheduledTaskTrigger -AtStartup), $every5) `
     -Settings $ddnsSet -Principal $principal -Force | Out-Null
 
-foreach ($n in $Names) { Start-ScheduledTask -TaskName $n -TaskPath $TaskDir }
+foreach ($n in $Names) {
+    if (Get-ScheduledTask -TaskName $n -TaskPath $TaskDir -ErrorAction SilentlyContinue) { Start-ScheduledTask -TaskName $n -TaskPath $TaskDir }
+}
 
 # ---------- keep the PC awake when plugged in (a sleeping PC = site offline)
 powercfg /change standby-timeout-ac 0 | Out-Null
@@ -114,7 +148,9 @@ powercfg /change hibernate-timeout-ac 0 | Out-Null
 
 Start-Sleep -Seconds 8
 Write-Host "`n  Setup done. Quick checks:" -ForegroundColor Green
-foreach ($t in @(@{ N = 'Backend (4000)'; U = 'http://127.0.0.1:4000/api/health' }, @{ N = 'NeonRift (8080)'; U = 'http://127.0.0.1:8080/' })) {
+$checks = @(@{ N = 'Backend (4000)'; U = 'http://127.0.0.1:4000/api/health' }, @{ N = 'NeonRift (8080)'; U = 'http://127.0.0.1:8080/' })
+if ($HasLlm) { $checks += @{ N = 'LLM dashboard (3100)'; U = 'http://127.0.0.1:3100/api/health' } }
+foreach ($t in $checks) {
     try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 $t.U | Out-Null; Write-Host "   OK    $($t.N)" -ForegroundColor Green }
     catch { Write-Host "   FAIL  $($t.N)  -> see $Logs" -ForegroundColor Red }
 }

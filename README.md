@@ -231,6 +231,7 @@ Or sign in at https://www.noorpersonalspace.africa/admin and press Restart on th
 | `Backend` | `backend/server.js`, `backend/admin.js`, `backend/.env` |
 | `NeonRift` | `hosting/neon-rift/server.js` or `neon_rift.html` (also pushes a live update to the Android app) |
 | `Caddy` | `hosting/Caddyfile` |
+| `LLM` | the local LLM dashboard (`analysis-of-local-llm`) or `hosting/llm.env` |
 
 If `backend/package.json` changed, run `npm install` in `backend` first.
 
@@ -240,6 +241,7 @@ If `backend/package.json` changed, run `npm install` in `backend` first.
 .\service-control.ps1                                   # status of every service, as JSON
 Invoke-WebRequest http://127.0.0.1:4000/api/health      # backend
 Invoke-WebRequest http://127.0.0.1:8080/lobbies         # game server
+Invoke-WebRequest http://127.0.0.1:3100/api/health      # local LLM dashboard
 ```
 
 Public checks: https://api.noorpersonalspace.africa/api/health and

@@ -31,6 +31,8 @@ flowchart LR
     GAME["Game server :8080<br/>hosting/neon-rift/server.js"]
     BACK["Admin backend :4000<br/>backend/server.js + admin.js"]
     UPD["DuckDNS task<br/>every 5 min"]
+    LLMD["LLM dashboard :3100<br/>analysis-of-local-llm"]
+    LMS["LM Studio / Bionic<br/>model API :1234"]
   end
 
   WEB -->|"page"| VERCEL
@@ -45,6 +47,8 @@ flowchart LR
   CADDY -->|"game.*"| GAME
   CADDY -->|"api.*"| BACK
   BACK -->|"announcements, lobbies, stats"| GAME
+  BACK -->|"LLM status"| LLMD
+  LLMD --> LMS
 ```
 
 | Name | Runs on | Public address | Local port |
@@ -53,6 +57,7 @@ flowchart LR
 | Game server | Home PC | https://game.noorpersonalspace.africa | 8080 |
 | Admin backend | Home PC | https://api.noorpersonalspace.africa | 4000 |
 | Caddy | Home PC | both names above | 80, 443 |
+| Local LLM dashboard | Home PC | none, seen through `/admin` | 3100 |
 
 Only ports 80 and 443 are open in the Windows firewall and forwarded by the router.
 Ports 4000 and 8080 are reachable only through Caddy.
@@ -80,6 +85,8 @@ flowchart TB
   TS --> T2["Task NeonRift"]
   TS --> T3["Task Caddy"]
   TS --> T4["Task DuckDNS<br/>every 5 min"]
+  TS --> T5["Task LLM"]
+  T5 --> RF5["run-forever.ps1<br/>env from llm.env"] --> N5["node server.js<br/>LLM dashboard :3100"]
   T1 --> RF1["run-forever.ps1"] --> N1["node server.js<br/>backend :4000"]
   T2 --> RF2["run-forever.ps1"] --> N2["node server.js 8080<br/>game :8080"]
   T3 --> RF3["run-forever.ps1"] --> N3["caddy run<br/>Caddyfile"]
@@ -184,12 +191,13 @@ new AAB.
 | `/api/admin/services/:name/:action` | POST | JWT |
 | `/api/admin/analytics` | GET | JWT |
 | `/api/admin/announcement` | GET, POST, DELETE | JWT |
+| `/api/admin/llm` | GET | JWT (read-only summary from the LLM dashboard) |
 | `/api/admin/logs/:name` | GET | JWT |
 
 ## 8. Files that never go in git
 
 `backend/.env`, `hosting/duckdns.token`, `hosting/caddy/caddy.exe`,
-`hosting/neon-rift/announcement.json`, `hosting/logs/`, and the Android keystore (`.jks`).
+`hosting/neon-rift/announcement.json`, `hosting/llm.env`, `hosting/logs/`, and the Android keystore (`.jks`).
 
 ## 9. Weak spots
 

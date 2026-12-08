@@ -608,3 +608,45 @@
   padding: 0.3rem 0.8rem;
   font-size: 0.82rem;
 }
+
+/* ---------------------------------------------------------------- local LLM */
+.adm-llm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+}
+
+.adm-llm-grid h3 {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, #7a89a6);
+  margin: 0.25rem 0 0.5rem;
+}
+
+.adm-llm-grid h3 ~ h3 {
+  margin-top: 1rem;
+}
+
+.adm-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin: -0.15rem 0 0.6rem;
+}
+
+.adm-meter div {
+  height: 100%;
+  border-radius: 3px;
+  background: #34d399;
+  transition: width 0.4s ease;
+}
+
+.adm-meter--warn div {
+  background: #fbbf24;
+}
+
+.adm-meter--bad div {
+  background: #f87171;
+}

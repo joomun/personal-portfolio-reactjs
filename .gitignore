@@ -42,3 +42,4 @@ hosting/logs/
 hosting/neon-rift/stats.json
 hosting/neon-rift/stats.json.tmp
 hosting/neon-rift/announcement.json
+hosting/llm.env

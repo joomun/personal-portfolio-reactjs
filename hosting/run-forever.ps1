@@ -4,9 +4,18 @@ param(
     [Parameter(Mandatory)] [string] $Exe,
     [string] $Arguments = '',
     [Parameter(Mandatory)] [string] $WorkDir,
-    [Parameter(Mandatory)] [string] $Log
+    [Parameter(Mandatory)] [string] $Log,
+    # Optional KEY=VALUE file; each line becomes an environment variable for the program.
+    [string] $EnvFile = ''
 )
 New-Item -ItemType Directory -Force (Split-Path $Log) | Out-Null
+if ($EnvFile -and (Test-Path $EnvFile)) {
+    foreach ($line in Get-Content $EnvFile) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') {
+            [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+        }
+    }
+}
 Set-Location $WorkDir
 while ($true) {
     "[$(Get-Date -Format s)] starting: $Exe $Arguments" | Add-Content $Log
