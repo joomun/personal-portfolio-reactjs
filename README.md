@@ -2,9 +2,13 @@
 
 This project contains:
 
-- the React portfolio frontend
-- a backend public IP tracker and ping service in `backend/`
-- a private network monitor page for local/private deployment
+- the React portfolio frontend (hosted on Vercel), including the `/game` and `/admin` pages
+- the admin backend in `backend/` (login, public IP, ping, admin API)
+- the NEON RIFT game server in `hosting/neon-rift/`
+- the Windows hosting scripts in `hosting/` (Caddy, DuckDNS, scheduled tasks)
+
+How it all fits together, with diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Quick start for the servers: [Start the backend and game server](#start-the-backend-and-game-server).
 
 ## Frontend setup
 
@@ -67,16 +71,16 @@ Paste the generated hash into `APP_PASSWORD_HASH`.
 
 ### 3) Start the backend
 
+For a quick test on your PC, start it by hand:
+
 ```bash
 cd backend
 node server.js
 ```
 
-You should see output like:
-
-```bash
-Public IP monitor running on http://localhost:4000
-```
+You should see `Public IP monitor running on http://localhost:4000`.
+On the home server it runs as a scheduled task instead; see
+[Start the backend and game server](#start-the-backend-and-game-server).
 
 ### 4) Test the endpoints
 
@@ -189,32 +193,79 @@ This keeps the app clean and makes the backend API easier to secure.
 
 Do not store the real password or raw secrets in the frontend. The frontend must only keep the JWT token after login. The backend should validate credentials and manage the public IP tracking logic.
 
-## Production process
+## Start the backend and game server
 
-For a real deployment, it is recommended to use:
+On the home Windows PC, the backend, the game server, Caddy and DuckDNS run as scheduled
+tasks in Task Scheduler (folder `\Hosting\`). They start at boot, before anyone logs in, and
+restart by themselves 5 seconds after a crash. Full details: [hosting/README-windows.md](hosting/README-windows.md).
 
-- PM2 or systemd for the backend process
-- Nginx for HTTPS reverse proxy
-- a domain + DNS A record for the backend subdomain
-- environment variables stored only on the server, never committed to Git
+### First time on a PC
 
-## Useful commands
+1. Install Node.js LTS.
+2. Put `caddy.exe` in `hosting\caddy\`, your DuckDNS token in `hosting\duckdns.token`, and
+   create `backend\.env` (see "Create backend environment file" above).
+3. In an **Administrator** PowerShell:
 
-Start backend with PM2:
+   ```powershell
+   cd C:\Users\Joomun\Desktop\git\personal-portfolio-reactjs\hosting
+   powershell -ExecutionPolicy Bypass -File .\setup-windows.ps1
+   ```
 
-```bash
-cd backend
-pm2 start server.js --name public-ip-monitor
+   It installs the backend packages, opens ports 80 and 443, creates the 4 tasks, starts them
+   and checks the backend (port 4000) and the game server (port 8080).
+
+### Restart after you change code
+
+Pull or edit the code, then in an Administrator PowerShell:
+
+```powershell
+cd C:\Users\Joomun\Desktop\git\personal-portfolio-reactjs\hosting
+.\service-control.ps1 -Action restart -Name Backend
+.\service-control.ps1 -Action restart -Name NeonRift
 ```
 
-Check logs:
+Or sign in at https://www.noorpersonalspace.africa/admin and press Restart on the service.
 
-```bash
-pm2 logs public-ip-monitor
+| Service | Restart after editing |
+|---|---|
+| `Backend` | `backend/server.js`, `backend/admin.js`, `backend/.env` |
+| `NeonRift` | `hosting/neon-rift/server.js` or `neon_rift.html` (also pushes a live update to the Android app) |
+| `Caddy` | `hosting/Caddyfile` |
+
+If `backend/package.json` changed, run `npm install` in `backend` first.
+
+### Check that it works
+
+```powershell
+.\service-control.ps1                                   # status of every service, as JSON
+Invoke-WebRequest http://127.0.0.1:4000/api/health      # backend
+Invoke-WebRequest http://127.0.0.1:8080/lobbies         # game server
 ```
 
-Restart backend:
+Public checks: https://api.noorpersonalspace.africa/api/health and
+https://game.noorpersonalspace.africa. Logs are in `hosting\logs\` (`Backend.log.err`,
+`NeonRift.log.err`, `Caddy.log.err`, `duckdns.log`).
 
-```bash
-pm2 restart public-ip-monitor
+### Run the servers by hand (without the tasks)
+
+Useful for debugging. Stop the services first so the ports are free (Administrator PowerShell, in `hosting`):
+
+```powershell
+.\service-control.ps1 -Action stop -Name Backend
+.\service-control.ps1 -Action stop -Name NeonRift
 ```
+
+Then, from the repo folder, start each server in its own PowerShell window:
+
+```powershell
+cd backend;            node server.js         # window 1: http://localhost:4000
+cd hosting\neon-rift;  node server.js 8080    # window 2: http://localhost:8080
+```
+
+Press Ctrl+C in a window to stop that server.
+
+Start them again afterwards with `.\service-control.ps1 -Action start -Name Backend` (and `NeonRift`).
+
+### Remove everything
+
+`.\setup-windows.ps1 -Remove` in an Administrator PowerShell removes the tasks and firewall rules.
