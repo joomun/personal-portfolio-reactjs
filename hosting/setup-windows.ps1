@@ -59,6 +59,11 @@ $Node = $NodeCmd.Source
 if (-not (Test-Path $Caddy)) { Fail "caddy.exe not found. Download it from https://caddyserver.com/download (Windows amd64) and save it as $Caddy" }
 if (-not (Test-Path (Join-Path $Root 'duckdns.token'))) { Fail "Missing $Root\duckdns.token. Put your NEW DuckDNS token in it (one line)." }
 if (-not (Test-Path (Join-Path $Backend '.env'))) { Fail "Missing $Backend\.env (APP_USER, APP_PASSWORD_HASH, JWT_SECRET, PORT=4000). See the README." }
+# Caddy reads APP_USER and APP_PASSWORD_HASH from backend\.env to protect llm.* with the admin login.
+$envText = Get-Content (Join-Path $Backend '.env') -Raw
+if ($envText -notmatch '(?m)^\s*APP_USER\s*=\s*\S' -or $envText -notmatch '(?m)^\s*APP_PASSWORD_HASH\s*=\s*["'']?\$2[aby]\$') {
+    Fail "backend\.env needs APP_USER and a bcrypt APP_PASSWORD_HASH (starting with `$2a`$ or `$2b`$). Caddy uses them for llm.noorpersonalspace.africa."
+}
 if (-not (Test-Path (Join-Path $Game 'neon_rift.html'))) { Fail "neon_rift.html not found in $Game" }
 
 foreach ($port in 80, 443) {
@@ -129,7 +134,7 @@ Stop-OldServers
 
 Add-Service 'Backend'  $Node  'server.js'                                       $Backend
 Add-Service 'NeonRift' $Node  'server.js 8080'                                  $Game
-Add-Service 'Caddy'    $Caddy 'run --config Caddyfile --adapter caddyfile' $Root
+Add-Service 'Caddy'    $Caddy 'run --config Caddyfile --adapter caddyfile' $Root (Join-Path $Backend '.env')
 if ($HasLlm) { Add-Service 'LLM' $Node 'server.js' $LlmDir $LlmEnv }
 
 $ddnsAct  = New-ScheduledTaskAction -Execute $PS -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Root\duckdns-update.ps1`""

@@ -12,7 +12,7 @@ const HOSTING_DIR = path.join(__dirname, '..', 'hosting');
 const LOG_DIR = path.join(HOSTING_DIR, 'logs');
 const CONTROL_SCRIPT = path.join(HOSTING_DIR, 'service-control.ps1');
 const SERVICES = ['Backend', 'NeonRift', 'Caddy', 'DuckDNS', 'LLM'];
-const DOMAINS = ['api.noorpersonalspace.africa', 'game.noorpersonalspace.africa'];
+const DOMAINS = ['api.noorpersonalspace.africa', 'game.noorpersonalspace.africa', 'llm.noorpersonalspace.africa'];
 const DUCKDNS_HOST = 'noorpersonalspace.duckdns.org';
 const GAME_PORT = 8080;
 

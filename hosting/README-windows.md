@@ -5,7 +5,7 @@
 | Portfolio (React) | (Vercel) | https://www.noorpersonalspace.africa |
 | IP monitor backend (`backend/server.js`) | 4000 | https://api.noorpersonalspace.africa |
 | NEON RIFT game (`hosting/neon-rift/server.js`) | 8080 | https://game.noorpersonalspace.africa |
-| Local LLM dashboard (`analysis-of-local-llm/Node Interface/server.js`) | 3100 | none (this PC only; status shows in `/admin`) |
+| Local LLM dashboard (`analysis-of-local-llm/Node Interface/server.js`) | 3100 | https://llm.noorpersonalspace.africa (admin login required) |
 
 Caddy (ports 80/443) adds HTTPS in front of both servers. DuckDNS keeps
 `noorpersonalspace.duckdns.org` on your current IP, and the `api` and `game`
@@ -16,7 +16,8 @@ records in cloud.mu are CNAMEs to it.
 1. **DuckDNS**: log in at duckdns.org, regenerate the token, and save the new token
    as the only line of `hosting\duckdns.token`.
 2. **cloud.mu DNS**: delete the `api` A record, then add
-   `api` CNAME `noorpersonalspace.duckdns.org` and `game` CNAME `noorpersonalspace.duckdns.org`.
+   `api` CNAME `noorpersonalspace.duckdns.org`, `game` CNAME `noorpersonalspace.duckdns.org`
+   and `llm` CNAME `noorpersonalspace.duckdns.org`.
 3. **Router**: give this PC a fixed LAN IP (DHCP reservation), then forward TCP **80** and **443** to it.
 4. **Node.js LTS**: install it from nodejs.org.
 5. **Caddy**: download caddy.exe (Windows amd64) from caddyserver.com/download and save it as `hosting\caddy\caddy.exe`.
@@ -37,10 +38,13 @@ also creates an **LLM** task that starts the dashboard at boot on port 3100, and
 `hosting\llm.env` (not committed) with your user folder, so the task finds LM Studio's logs and
 the `lms` command even though it runs as SYSTEM. Use `-LlmDir "<path>"` if the folder moves.
 
-- Full dashboard: http://localhost:3100 on this PC.
+- Full dashboard: http://localhost:3100 on this PC, or https://llm.noorpersonalspace.africa from anywhere
+  (the **Open full dashboard** button in `/admin`). Caddy asks for the same username and password
+  as `/admin`: it reads `APP_USER` and `APP_PASSWORD_HASH` from `backend\.env`. After changing the
+  admin password, run `setup-windows.ps1` again (or restart Caddy) so the dashboard login follows.
+  Through this address the dashboard's own controls (load, unload, download models) work too.
 - Remote: the **Local LLM** section in `/admin` shows LM Studio status, loaded models, CPU/RAM/GPU,
   today's requests and speed, and errors. Its start/stop/restart buttons and logs work like the others.
-- Loading and unloading models stays on the PC (the dashboard only allows control from this computer).
 - The dashboard does not start LM Studio itself. For models to be ready after a power cut, turn on
   LM Studio's own "start at login" option and Windows automatic sign-in.
 

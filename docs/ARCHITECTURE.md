@@ -46,6 +46,7 @@ flowchart LR
   ROUTER --> CADDY
   CADDY -->|"game.*"| GAME
   CADDY -->|"api.*"| BACK
+  CADDY -->|"llm.* (login)"| LLMD
   BACK -->|"announcements, lobbies, stats"| GAME
   BACK -->|"LLM status"| LLMD
   LLMD --> LMS
@@ -57,7 +58,7 @@ flowchart LR
 | Game server | Home PC | https://game.noorpersonalspace.africa | 8080 |
 | Admin backend | Home PC | https://api.noorpersonalspace.africa | 4000 |
 | Caddy | Home PC | both names above | 80, 443 |
-| Local LLM dashboard | Home PC | none, seen through `/admin` | 3100 |
+| Local LLM dashboard | Home PC | https://llm.noorpersonalspace.africa (admin login) | 3100 |
 
 Only ports 80 and 443 are open in the Windows firewall and forwarded by the router.
 Ports 4000 and 8080 are reachable only through Caddy.

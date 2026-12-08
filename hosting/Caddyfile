@@ -8,3 +8,12 @@ api.noorpersonalspace.africa {
 game.noorpersonalspace.africa {
 	reverse_proxy 127.0.0.1:8080
 }
+
+# Local LLM dashboard, behind the same username and password as /admin.
+# APP_USER and APP_PASSWORD_HASH come from backend\.env (the Caddy task loads it, see setup-windows.ps1).
+llm.noorpersonalspace.africa {
+	basic_auth {
+		{$APP_USER} {$APP_PASSWORD_HASH}
+	}
+	reverse_proxy 127.0.0.1:3100
+}

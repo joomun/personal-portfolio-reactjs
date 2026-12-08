@@ -17,6 +17,7 @@ import {
   FaChartBar,
   FaBullhorn,
   FaBrain,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 import "./Admin.css";
 
@@ -27,6 +28,7 @@ const API = (() => {
   }
   return "https://api.noorpersonalspace.africa";
 })();
+const LLM_URL = (process.env.REACT_APP_LLM_URL || "https://llm.noorpersonalspace.africa").replace(/\/$/, "");
 const TOKEN_KEY = "admin-token";
 const REFRESH_MS = 5000;
 
@@ -483,9 +485,9 @@ function LocalLLM({ token, onAuthError }) {
   const head = (
     <div className="adm-section-head">
       <h2><FaBrain /> Local LLM</h2>
-      <span className="adm-muted" style={{ margin: 0 }}>
-        LM Studio on this PC{data && data.ok ? ` · full dashboard at localhost:${data.port} (on the PC only)` : ""}
-      </span>
+      <a className="adm-btn adm-btn--primary" href={LLM_URL} target="_blank" rel="noopener noreferrer">
+        <FaExternalLinkAlt /> Open full dashboard
+      </a>
     </div>
   );
 

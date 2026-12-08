@@ -12,7 +12,9 @@ New-Item -ItemType Directory -Force (Split-Path $Log) | Out-Null
 if ($EnvFile -and (Test-Path $EnvFile)) {
     foreach ($line in Get-Content $EnvFile) {
         if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') {
-            [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+            $name = $Matches[1]; $value = $Matches[2]
+            if ($value -match '^"(.*)"$' -or $value -match "^'(.*)'$") { $value = $Matches[1] }
+            [Environment]::SetEnvironmentVariable($name, $value, 'Process')
         }
     }
 }
