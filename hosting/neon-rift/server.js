@@ -51,6 +51,139 @@ function setAnnouncement(a) {
 // Requests from this machine that did not come through Caddy (Caddy adds X-Forwarded-For).
 function isLocalReq(req) { return /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for']; }
 
+// ---------------------------------------------------------------- leaderboard
+// Shared by the website and the Android app. Saved to leaderboard.json next to this file.
+//   wave   solo: best wave reached (per player)
+//   score  solo: best score (kills x10 + bosses x500 + wave x200, x1.5 on HARD; computed here, not trusted from the game)
+//   mp     multiplayer: total kills, recorded by this server from the host's end-of-match summary
+// Each board has an all-time and a weekly version (weeks start Monday, server time).
+// A player is a random device id kept by the game; only a salted hash of it is ever sent out.
+const LB_FILE = path.join(__dirname, 'leaderboard.json');
+const LB_BOARDS = ['wave', 'score', 'mp'];
+const LB_MAX = 5000;
+const emptyBoards = () => ({ wave: {}, score: {}, mp: {} });
+function weekKey() {
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toLocaleDateString('en-CA');
+}
+let lb = { week: weekKey(), all: emptyBoards(), weekly: emptyBoards(), lastWeek: null, banned: [] };
+try { const d = JSON.parse(fs.readFileSync(LB_FILE, 'utf8')); if (d && d.all) lb = Object.assign(lb, d); } catch (e) { /* first run */ }
+let lbDirty = false;
+const lbSecret = () => stats.secret;
+const lbId = (dev) => crypto.createHash('sha256').update('lb' + lbSecret() + dev).digest('hex').slice(0, 10);
+function lbSorted(board) {
+  return Object.values(board).sort((a, b) => b.value - a.value || (b.kills || 0) - (a.kills || 0) || String(a.at).localeCompare(String(b.at)));
+}
+function lbPublic(e, i) {
+  return { rank: i + 1, id: lbId(e.dev), name: e.name, value: e.value, wave: e.wave, kills: e.kills, bosses: e.bosses, level: e.level,
+    time: e.time, role: e.role, diff: e.diff, plat: e.plat, matches: e.matches, at: e.at };
+}
+function lbRoll() {
+  const k = weekKey();
+  if (lb.week === k) return;
+  const top = {}; for (const b of LB_BOARDS) top[b] = lbSorted(lb.weekly[b]).slice(0, 10).map(lbPublic);
+  lb.lastWeek = { week: lb.week, top };
+  lb.week = k; lb.weekly = emptyBoards(); lbDirty = true;
+}
+function lbPut(boardName, entry, add) {
+  lbRoll();
+  for (const per of ['all', 'weekly']) {
+    const board = lb[per][boardName], old = board[entry.dev];
+    if (add) {
+      board[entry.dev] = Object.assign({}, entry, {
+        value: (old ? old.value : 0) + entry.value, kills: (old ? old.kills || 0 : 0) + (entry.kills || 0), matches: (old ? old.matches || 0 : 0) + 1,
+      });
+    } else if (!old || entry.value > old.value) board[entry.dev] = entry;
+    else old.name = entry.name;   // keep their latest callsign
+    if (Object.keys(board).length > LB_MAX) for (const e of lbSorted(board).slice(LB_MAX)) delete board[e.dev];
+  }
+  lbDirty = true;
+}
+function lbRank(boardName, per, dev) {
+  const list = lbSorted(lb[per][boardName]); const i = list.findIndex(e => e.dev === dev);
+  return i < 0 ? null : i + 1;
+}
+function saveLb() {
+  if (!lbDirty) return;
+  lbDirty = false;
+  const tmp = LB_FILE + '.tmp';
+  try { fs.writeFileSync(tmp, JSON.stringify(lb)); fs.renameSync(tmp, LB_FILE); } catch (e) { lbDirty = true; }
+}
+setInterval(saveLb, 15000).unref();
+const lbDevOk = (d) => typeof d === 'string' && /^[A-Za-z0-9]{12,40}$/.test(d);
+function lbName(n) { n = String(n || '').replace(/[^A-Za-z0-9 _\-]/g, '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 12); return n.length >= 2 ? n : null; }
+const lbInt = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
+const lbLast = new Map();   // ip or device -> last submit time
+function lbTooSoon(key) {
+  const now = Date.now(), t = lbLast.get(key) || 0;
+  if (lbLast.size > 20000) lbLast.clear();
+  if (now - t < 8000) return true;
+  lbLast.set(key, now); return false;
+}
+// A solo run ended in the game (sent again after a revive, so the best result counts).
+function lbSubmitSolo(b, ip) {
+  if (!lbDevOk(b.dev)) return { status: 400, body: { ok: false, message: 'Bad player id.' } };
+  if (lb.banned.includes(lbId(b.dev))) return { status: 200, body: { ok: true, ignored: true } };
+  const name = lbName(b.name); if (!name) return { status: 400, body: { ok: false, message: 'Pick a callsign (2-12 letters or numbers).' } };
+  const wave = lbInt(b.wave, 1, 500), kills = lbInt(b.kills, 0, 200000), bosses = lbInt(b.bosses, 0, 200), level = lbInt(b.level, 1, 999), time = lbInt(b.time, 0, 6 * 3600);
+  if ([wave, kills, bosses, level, time].includes(null)) return { status: 400, body: { ok: false, message: 'Bad run data.' } };
+  // Rough limits a real run cannot break.
+  if (kills > wave * 250 || bosses > Math.floor(wave / 5) + 1 || time < (wave - 1) * 8) return { status: 400, body: { ok: false, message: 'Run rejected.' } };
+  if (lbTooSoon('ip|' + ip) || lbTooSoon('dev|' + b.dev)) return { status: 429, body: { ok: false, message: 'Too fast, try again in a few seconds.' } };
+  const diff = b.diff === 'hard' ? 'hard' : 'normal';
+  const score = Math.round((kills * 10 + bosses * 500 + wave * 200) * (diff === 'hard' ? 1.5 : 1));
+  const base = { dev: b.dev, name, wave, kills, bosses, level, time, diff, role: String(b.role || '').replace(/[^a-z]/g, '').slice(0, 12), plat: b.plat === 'app' ? 'app' : 'web', at: new Date().toISOString() };
+  lbPut('wave', Object.assign({}, base, { value: wave }), false);
+  lbPut('score', Object.assign({}, base, { value: score }), false);
+  const ranks = {};
+  for (const bd of ['wave', 'score']) ranks[bd] = { all: lbRank(bd, 'all', b.dev), week: lbRank(bd, 'weekly', b.dev) };
+  return { status: 200, body: { ok: true, score, ranks } };
+}
+// Multiplayer: the host's end-of-match summary passes through this server. Only real, connected players
+// count (no bots), each match once, and only matches with at least 2 people.
+function lbFromMatch(r, text) {
+  if (r.lbDone) return;
+  r.lbDone = true;
+  if (r.members.size < 2) return;
+  let m; try { m = JSON.parse(text); } catch (e) { return; }
+  if (!m || !Array.isArray(m.rows) || !['coop', 'pvp', 'mix'].includes(m.mode)) return;
+  for (const row of m.rows.slice(0, 12)) {
+    const c = clients.get(row && row.id);
+    if (!c || c.room !== r.code || !c.dev || lb.banned.includes(lbId(c.dev))) continue;
+    const name = lbName(c.name); if (!name) continue;
+    const k = m.mode === 'coop' ? Number(row.mob) || 0 : (Number(row.kills) || 0) + (Number(row.mob) || 0);
+    const kills = Math.max(0, Math.min(3000, Math.floor(k)));
+    if (!kills) continue;
+    lbPut('mp', { dev: c.dev, name, value: kills, kills, mode: m.mode, plat: c.plat === 'app' ? 'app' : 'web', at: new Date().toISOString() }, true);
+  }
+}
+function lbGet(q) {
+  lbRoll();
+  const board = LB_BOARDS.includes(q.get('board')) ? q.get('board') : 'wave';
+  const per = q.get('period') === 'week' ? 'weekly' : 'all';
+  const limit = Math.max(1, Math.min(100, parseInt(q.get('limit'), 10) || 50));
+  const list = lbSorted(lb[per][board]);
+  const dev = q.get('dev'); let me = null;
+  if (lbDevOk(dev)) { const i = list.findIndex(e => e.dev === dev); if (i >= 0) me = lbPublic(list[i], i); }
+  return { board, period: per === 'weekly' ? 'week' : 'all', week: lb.week, total: list.length, top: list.slice(0, limit).map(lbPublic), me, lastWeek: lb.lastWeek };
+}
+// Admin (this machine only): remove a player from the boards, optionally ban them.
+function lbRemove(id, board, ban) {
+  let n = 0;
+  for (const per of ['all', 'weekly']) for (const b of LB_BOARDS) {
+    if (board && board !== b) continue;
+    for (const [dev] of Object.entries(lb[per][b])) if (lbId(dev) === id) { delete lb[per][b][dev]; n++; }
+  }
+  if (ban && !lb.banned.includes(id)) lb.banned.push(id);
+  lbDirty = true;
+  return n;
+}
+function readBody(req, max, cb) {
+  let raw = '';
+  req.on('data', (c) => { raw += c; if (raw.length > max) req.destroy(); });
+  req.on('end', () => { let b = {}; try { b = JSON.parse(raw || '{}'); } catch (e) { b = null; } cb(b || {}); });
+}
+
 // ---------------------------------------------------------------- HTTP
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
@@ -65,6 +198,27 @@ const server = http.createServer((req, res) => {
     if (beaconSeen.size > 5000) beaconSeen.clear();
     res.writeHead(204, { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end();
     return;
+  }
+  if (url === '/leaderboard' || url === '/scores' || url === '/leaderboard/remove') {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' };
+    const send = (st, obj) => { res.writeHead(st, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, cors)); res.end(JSON.stringify(obj)); };
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
+    if (url === '/leaderboard' && req.method === 'GET') { send(200, lbGet(new URL(req.url, 'http://x').searchParams)); return; }
+    if (url === '/scores' && req.method === 'POST') {
+      if (isBot(req)) { send(403, { ok: false }); return; }
+      readBody(req, 4096, (b) => { const r = lbSubmitSolo(b, clientIp(req)); send(r.status, r.body); });
+      return;
+    }
+    if (url === '/leaderboard/remove' && req.method === 'POST' && isLocalReq(req)) {
+      readBody(req, 2048, (b) => {
+        const id = String(b.id || '').replace(/[^a-f0-9]/g, '').slice(0, 10);
+        if (id.length !== 10) { send(400, { ok: false, message: 'Bad id.' }); return; }
+        const n = lbRemove(id, LB_BOARDS.includes(b.board) ? b.board : null, !!b.ban);
+        send(200, { ok: true, removed: n, banned: !!b.ban });
+      });
+      return;
+    }
+    send(404, { ok: false }); return;
   }
   if (url === '/announcement') {
     // GET: anyone (the game on the website and in the app shows it).
@@ -209,7 +363,7 @@ function saveStats() {
   try { fs.writeFileSync(tmp, JSON.stringify(stats)); fs.renameSync(tmp, STATS_FILE); } catch (e) { statsDirty = true; }
 }
 setInterval(saveStats, 15000).unref();
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveStats(); process.exit(0); });
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveStats(); try { saveLb(); } catch (e) {} process.exit(0); });
 const beaconSeen = new Map(); // ip -> last beacon time, to ignore spam
 
 server.on('upgrade', (req, socket) => {
@@ -309,6 +463,7 @@ function onMessage(c, text) {
     let m; try { m = JSON.parse(text); } catch (e) { return; }
     if (m.t !== 'hello') return;
     c.name = String(m.name || 'MERC').slice(0, 16);
+    c.dev = lbDevOk(m.dev) ? m.dev : null; c.plat = m.plat === 'app' ? 'app' : 'web';
     if (m.role === 'host') {
       if (rooms.size >= MAX_ROOMS) { sendJSON(c, { t: 'reject', reason: 'THE SERVER IS FULL (' + MAX_ROOMS + ' LOBBIES) — JOIN AN OPEN LOBBY INSTEAD' }); return; }
       const r = { code: newCode(), hostId: c.id, hostName: c.name, members: new Set([c.id]), mode: 'coop', map: '', playing: false, created: Date.now() };
@@ -350,7 +505,8 @@ function onMessage(c, text) {
     // Keep the public lobby list up to date from the host's own lobby/start messages.
     if (text.startsWith('{"t":"lobby"')) {
       try { const m = JSON.parse(text); r.mode = String(m.mode || r.mode).slice(0, 12); r.map = String(m.map || r.map).slice(0, 24); if (m.back) r.playing = false; } catch (e) {}
-    } else if (text.startsWith('{"t":"start"')) { r.playing = true; bump('matches'); }
+    } else if (text.startsWith('{"t":"start"')) { r.playing = true; r.lbDone = false; bump('matches'); }
+    else if (text.startsWith('{"t":"end"')) lbFromMatch(r, text);
     const out = outMsg(text);
     for (const id of r.members) { if (id === c.id) continue; const x = clients.get(id); if (x && x.role === 'client') sendMsg(x, out); }
   }

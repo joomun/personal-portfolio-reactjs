@@ -300,6 +300,22 @@ function registerAdminRoutes(app, { authRequired, log, getPublicIp }) {
     });
   });
 
+  // Leaderboard moderation (the game server keeps the boards; removing is allowed from this machine only).
+  app.get('/api/admin/leaderboard', authRequired, async (req, res) => {
+    const board = ['wave', 'score', 'mp'].includes(req.query.board) ? req.query.board : 'wave';
+    const period = req.query.period === 'all' ? 'all' : 'week';
+    const data = await getJson(`/leaderboard?board=${board}&period=${period}&limit=100`);
+    if (!data) return res.json({ ok: false, message: 'The game server is offline or on the old version: restart NeonRift.' });
+    return res.json({ ok: true, ...data });
+  });
+  app.post('/api/admin/leaderboard/remove', authRequired, async (req, res) => {
+    const { id, board, ban } = req.body || {};
+    log(`[admin] ${req.user && req.user.username} removed leaderboard player ${id}${ban ? ' (banned)' : ''}`);
+    const r = await sendJson('POST', '/leaderboard/remove', { id, board, ban: !!ban });
+    if (!r) return res.status(503).json({ ok: false, message: 'The game server is offline.' });
+    return res.status(r.status === 200 ? 200 : 400).json(r.data);
+  });
+
   app.get('/api/admin/logs/:name', authRequired, (req, res) => {
     const { name } = req.params;
     if (!SERVICES.includes(name)) return res.status(400).json({ ok: false, message: 'Unknown service.' });

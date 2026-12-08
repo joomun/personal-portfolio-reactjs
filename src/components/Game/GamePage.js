@@ -125,6 +125,60 @@ function useLobbies() {
   return [state, load];
 }
 
+const BOARDS = [
+  { key: "wave", label: "Best wave", unit: "wave" },
+  { key: "score", label: "High score", unit: "pts" },
+  { key: "mp", label: "Online kills", unit: "kills" },
+];
+
+function Leaderboard() {
+  const [board, setBoard] = useState("wave");
+  const [data, setData] = useState({ status: "loading", top: [] });
+
+  useEffect(() => {
+    let alive = true;
+    setData((d) => ({ ...d, status: "loading" }));
+    fetch(`${GAME_URL}/leaderboard?board=${board}&period=week&limit=10`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => alive && setData({ status: "online", top: d.top || [], total: d.total || 0 }))
+      .catch(() => alive && setData({ status: "offline", top: [] }));
+    return () => { alive = false; };
+  }, [board]);
+
+  const unit = BOARDS.find((b) => b.key === board).unit;
+  return (
+    <section id="leaderboard" className="game-card">
+      <div className="game-card-head">
+        <h2>This week's leaderboard</h2>
+        <div className="game-tabs">
+          {BOARDS.map((b) => (
+            <button key={b.key} type="button" className={b.key === board ? "on" : ""} onClick={() => setBoard(b.key)}>
+              {b.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {data.status === "offline" && <p className="game-empty">The leaderboard is offline right now.</p>}
+      {data.status !== "offline" && data.top.length === 0 && (
+        <p className="game-empty">{data.status === "loading" ? "Loading..." : "No scores yet this week. Be the first!"}</p>
+      )}
+      {data.top.length > 0 && (
+        <ol className="game-board">
+          {data.top.map((e) => (
+            <li key={e.id} className={`r${e.rank}`}>
+              <span className="game-board-rank">{e.rank}</span>
+              <span className="game-board-name">{e.name}</span>
+              <span className="game-board-tag">{e.plat === "app" ? "Android" : "Web"}{e.diff === "hard" ? " · Hard" : ""}</span>
+              <b>{Number(e.value).toLocaleString()} <small>{unit}</small></b>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="game-hint">Web and Android players share one board. It resets every Monday.</p>
+    </section>
+  );
+}
+
 function StatusPill({ status, players, lobbyCount }) {
   const label =
     status === "loading"
@@ -261,6 +315,8 @@ function GamePage() {
             </ul>
           )}
         </section>
+
+        <Leaderboard />
 
         <Row className="g-3 game-facts">
           {FACTS.map((f) => (

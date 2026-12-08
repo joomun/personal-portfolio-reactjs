@@ -129,7 +129,27 @@ sequenceDiagram
 - Up to 10 players per room. Open rooms are listed at `/lobbies`.
 - Solo games never use the server, except one `/stat?e=solo` beacon for statistics.
 
-## 5. Announcements and the offline notice
+## 5. Leaderboard
+
+- **Solo** (best wave, high score): the game posts each finished run to `/scores` with a random device
+  id it keeps. The server recomputes the score (kills x10 + bosses x500 + wave x200, x1.5 on hard),
+  rejects impossible runs, rate-limits, and keeps each player's best. Solo runs happen in the player's
+  browser, so a determined cheater could still fake one: remove it from `/admin`.
+- **Multiplayer** (online kills): the server records the host's end-of-match summary itself, once per
+  match, only for real connected players (no bots) and only with at least 2 people in the room.
+- Every board has a weekly version (resets Monday, server time) and an all-time version. Data is in
+  `hosting/neon-rift/leaderboard.json`.
+
+## 6. Ads
+
+- **Android (AdMob):** banner on menu, pause, results and leaderboard screens; interstitial at most
+  every 3 solo runs; optional rewarded videos: revive, revive again (half health), head start, and a
+  once-a-day supply drop. Settings in `neon android/ads.config.json`.
+- **Web (AdSense H5 Games Ads):** wired in `neon_rift.html` (`H5_ADS`), off until Google approves the
+  site. Same optional rewards plus an occasional interstitial between solo runs, on
+  game.noorpersonalspace.africa only. The portfolio on Vercel shows no ads (Hobby plan).
+
+## 7. Announcements and the offline notice
 
 ```mermaid
 sequenceDiagram
@@ -145,7 +165,7 @@ sequenceDiagram
   Note over C: No answer in 7 s means "Server offline. Solo still works."
 ```
 
-## 6. Android live updates
+## 8. Android live updates
 
 ```mermaid
 sequenceDiagram
@@ -165,7 +185,7 @@ Editing `hosting/neon-rift/neon_rift.html` and restarting the NeonRift task upda
 in every app without a Google Play release. Changes to the shell, plugins or ads still need a
 new AAB.
 
-## 7. Endpoints
+## 9. Endpoints
 
 **Game server** (`hosting/neon-rift/server.js`, port 8080)
 
@@ -176,6 +196,9 @@ new AAB.
 | `/lobbies` | GET | Lobby list, admin page |
 | `/stats` | GET | Admin page: players, traffic, compression |
 | `/stat?e=solo` or `?e=app` | GET | Play beacons |
+| `/leaderboard?board=wave\|score\|mp&period=week\|all` | GET | Game, `/game` page, admin page |
+| `/scores` | POST | Game, at the end of a solo run (score is recomputed and checked on the server) |
+| `/leaderboard/remove` | POST | Admin backend only (local requests) |
 | `/announcement` | GET | Game on web and in the app |
 | `/announcement` | POST, DELETE | Admin backend only (local requests) |
 | `/app/game-version` | GET | Android loader |
@@ -192,15 +215,17 @@ new AAB.
 | `/api/admin/services/:name/:action` | POST | JWT |
 | `/api/admin/analytics` | GET | JWT |
 | `/api/admin/announcement` | GET, POST, DELETE | JWT |
+| `/api/admin/leaderboard` | GET | JWT |
+| `/api/admin/leaderboard/remove` | POST | JWT (remove or ban a player) |
 | `/api/admin/llm` | GET | JWT (read-only summary from the LLM dashboard) |
 | `/api/admin/logs/:name` | GET | JWT |
 
-## 8. Files that never go in git
+## 10. Files that never go in git
 
 `backend/.env`, `hosting/duckdns.token`, `hosting/caddy/caddy.exe`,
-`hosting/neon-rift/announcement.json`, `hosting/llm.env`, `hosting/logs/`, and the Android keystore (`.jks`).
+`hosting/neon-rift/announcement.json`, `hosting/neon-rift/leaderboard.json`, `hosting/llm.env`, `hosting/logs/`, and the Android keystore (`.jks`).
 
-## 9. Weak spots
+## 11. Weak spots
 
 - Everything online depends on one PC. If it is off, asleep or offline, multiplayer, the
   admin page and live updates stop; solo still works. BIOS "Restore on AC power loss: Power on"

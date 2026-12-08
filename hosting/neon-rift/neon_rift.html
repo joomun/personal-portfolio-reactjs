@@ -128,6 +128,22 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#fff;borde
 .go-stat b{font-size:clamp(22px,3vw,30px);font-weight:800;color:#fff;text-shadow:0 0 12px rgba(0,240,255,.5)}
 .ad-row{display:none;margin-top:14px}.ad-row.show{display:flex}.btn.ad-gold{border-color:rgba(255,200,61,.7);background:linear-gradient(90deg,rgba(255,200,61,.22),rgba(255,138,31,.14));color:#fff4d6}.btn.ad-gold small,.btn.ad-alt small{display:block;font-size:9px;letter-spacing:.3em;opacity:.75;margin-top:3px}.btn.ad-alt{border-color:rgba(255,200,61,.35)}
 @media (max-height:520px){#scrOver .go-title{font-size:clamp(30px,7vh,48px)}#scrOver .subtitle{display:none}#scrOver .go-stats{margin:10px 0 4px;gap:8px}#scrOver .go-stat{padding:6px 8px}#scrOver .go-stat small{margin-bottom:2px}#scrOver .go-stat b{font-size:20px}#scrOver .go-record{height:16px;font-size:11px}#scrOver .ad-row{margin-top:6px}#scrOver .btn-row{margin-top:6px;gap:8px}#scrOver .btn{margin:0;padding:8px 16px}.btn.ad-gold small,.btn.ad-alt small{font-size:8px;margin-top:1px}}
+.go-rank{min-height:16px;font-family:var(--mono);letter-spacing:.22em;font-size:11px;color:#00f0ff;margin-top:4px}
+.lb-tabs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0 10px}
+.lb-wrap{width:100%;max-height:min(52vh,540px);overflow-y:auto;padding:4px 10px}
+.lb-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:#dfe9ff}
+.lb-table th{font-size:10px;letter-spacing:.25em;color:#7a89a6;text-align:left;padding:8px 6px;font-weight:400}
+.lb-table td{padding:7px 6px;border-top:1px solid rgba(120,190,255,.08)}
+.lb-table td.rk{width:44px;color:#00f0ff;font-weight:700}
+.lb-table tr.r1 td.rk{color:#ffc83d}.lb-table tr.r2 td.rk{color:#d6e2ff}.lb-table tr.r3 td.rk{color:#ff9a5c}
+.lb-table tr.me td{background:rgba(0,240,255,.1)}
+.lb-table b{color:#fff}
+.lb-tag{font-size:9px;letter-spacing:.15em;color:#7a89a6;margin-left:7px}.lb-tag.hard{color:#ff4466}
+.lb-empty{text-align:center;color:#7a89a6;padding:26px 6px!important;letter-spacing:.2em}
+.lb-me{min-height:18px;margin-top:10px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:#cfe0ff}
+.lb-name{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.lb-name .txt{width:min(200px,40vw)}
+@media (max-height:520px){.lb-wrap{max-height:calc(100vh - 220px)}#scrBoard .title{font-size:26px;margin:0}#scrBoard .subtitle{display:none}.lb-tabs{margin:6px 0}.lb-table td{padding:4px 6px}.lb-table th{padding:4px 6px}.lb-name{margin-top:6px}}
 .go-record{height:20px;font-family:var(--mono);letter-spacing:.35em;font-size:13px;color:var(--gold);text-shadow:0 0 10px var(--gold);margin-top:6px}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;transition:opacity .5s}
@@ -625,9 +641,10 @@ body.touch .menu-foot.touch-only{display:block}
     <div class="menu-buttons">
       <button class="btn primary" id="btnPlay">PLAY SOLO</button>
       <button class="btn" id="btnMP">MULTIPLAYER</button>
+      <button class="btn" id="btnBoard">LEADERBOARD <span class="newtag">NEW</span></button>
       <button class="btn" id="btnHow">HOW TO PLAY</button>
-      <button class="btn" id="btnBuilds">BUILDS <span class="newtag">NEW</span></button>
-      <button class="btn" id="btnNotes">PATCH NOTES <span class="newtag">v2.8</span></button>
+      <button class="btn" id="btnBuilds">BUILDS</button>
+      <button class="btn" id="btnNotes">PATCH NOTES <span class="newtag">v2.9</span></button>
       <button class="btn" id="btnSettings">SETTINGS</button>
     </div>
     <div class="menu-row">
@@ -769,6 +786,17 @@ body.touch .menu-foot.touch-only{display:block}
   </div>
   <div class="bd-modal" id="bdModal"><div class="panel"><h3 id="bdModalT"></h3><textarea id="bdCode" spellcheck="false" rows="4"></textarea><div class="bd-mrow" id="bdModalBtns"></div><small id="bdModalMsg"></small></div></div>
 </section>
+<section class="screen dim" id="scrBoard">
+  <div class="inner" style="width:min(920px,96vw)">
+    <h2 class="title">LEADERBOARD</h2>
+    <div class="subtitle">WEB AND ANDROID PLAYERS ON ONE BOARD · WEEKLY BOARD RESETS EVERY MONDAY</div>
+    <div class="lb-tabs"><div class="seg" id="lbBoards"></div><div class="seg" id="lbPeriods"></div></div>
+    <div class="lb-wrap panel"><table class="lb-table" id="lbTable"></table></div>
+    <div class="lb-me" id="lbMe"></div>
+    <div class="lb-name"><span class="seg-label">YOUR CALLSIGN</span><input class="txt" id="lbName" maxlength="12" spellcheck="false" placeholder="E.G. NOOR"><button class="chip-btn" id="lbNameSave">SAVE</button></div>
+    <div class="btn-row"><button class="btn" id="btnBoardBack">BACK</button></div>
+  </div>
+</section>
 <section class="screen dim" id="scrNotes">
   <div class="inner" style="width:min(1060px,96vw)">
     <h2 class="title">PATCH NOTES</h2>
@@ -793,6 +821,7 @@ body.touch .menu-foot.touch-only{display:block}
       <div class="seg"><span class="seg-label">DIFFICULTY</span><span id="soloDiffs" class="opt-row" style="flex-wrap:nowrap"></span></div>
     </div>
     <div class="btn-row">
+      <button class="btn ad-gold" id="btnDaily" style="display:none">&#9654; DAILY DROP<small>SHORT AD · 2 FREE AUGMENTS · ONCE A DAY</small></button>
       <button class="btn primary" id="btnSoloStart">DEPLOY</button>
       <button class="btn" id="btnClassBack">BACK</button>
     </div>
@@ -883,6 +912,7 @@ body.touch .menu-foot.touch-only{display:block}
       <div class="go-stat panel" style="animation-delay:.7s"><small>LEVEL</small><b id="goLevel">1</b></div>
     </div>
     <div class="go-record" id="goRecord"></div>
+    <div class="go-rank" id="goRank"></div>
     <div class="btn-row ad-row" id="goAdRow">
       <button class="btn ad-gold" id="btnOverRevive">&#9654; REVIVE<small>WATCH A SHORT AD · ONCE PER RUN</small></button>
       <button class="btn ad-alt" id="btnOverBoost">&#9654; HEAD START<small>AD · RESTART WITH A FREE AUGMENT</small></button>
@@ -890,6 +920,7 @@ body.touch .menu-foot.touch-only{display:block}
     <div class="btn-row">
       <button class="btn primary" id="btnOverRestart">RESTART</button>
       <button class="btn" id="btnOverMenu">MAIN MENU</button>
+      <button class="btn" id="btnOverBoard">LEADERBOARD</button>
     </div>
   </div>
 </section>
@@ -1527,7 +1558,7 @@ function resetRun(mode, map, diff, roster, myId) {
   Object.assign(G, { inRun: true, gpause: false, byHost: false, pressure: 1, prWant: 1, prTier: 0, prIdx: 1, prT: 0, mode, map, diff, time: 0, runTime: 0, wave: 0, waveState: 'intro', waveT: 2.4, waveTotal: 0, spawned: 0, killedWave: 0,
     spawnT: 0, isBoss: false, bossCount: 0, bossesDefeated: 0, kills: 0, boss: null, bossSpawnT: 0, addsBudget: 0,
     trauma: 0, flash: 0, flashColor: '#ffffff', hurtFlash: 0, warnT: 0, timeScale: 1, slowT: 0, deathT: 0, xpChain: 0, xpChainT: 0, orbCount: 0, alive: 0,
-    goAnim: 0, bossGhost: 1, scheduled: [], ambientT: 0, record: false, matchT: mode === 'pvp' ? PVP_TIME : mode === 'mix' ? MIX_TIME : 0, shardT: 1, ended: false, remainTxt: '', adRevived: false });
+    goAnim: 0, bossGhost: 1, scheduled: [], ambientT: 0, record: false, matchT: mode === 'pvp' ? PVP_TIME : mode === 'mix' ? MIX_TIME : 0, shardT: 1, ended: false, remainTxt: '', adRevived: false, adRevives: 0 });
   G.fp = fp; G.baseMap = map; G.sector = 1; G.warpT = 0;
   G.themeIdx = (mode === 'pvp') ? MAP_ORDER.indexOf(map) % THEMES.length : 0;
   G.needMul = mode === 'coop' ? 1 + 0.25 * (Math.min(roster.length, 4) - 1) + 0.1 * Math.max(0, roster.length - 4) : 1;   // shared XP is generous, so co-op levels cost a bit more
@@ -4330,7 +4361,7 @@ function netConnect(role, room) {
   let ws; try { ws = new WebSocket(addr); } catch (e) { setMpStatus('INVALID ADDRESS', true); return; }
   NET.ws = ws;
   const timer = setTimeout(() => { if (ws.readyState !== 1) { ws.close(); } }, 6000);
-  ws.onopen = () => { clearTimeout(timer); ws.send(JSON.stringify({ t: 'hello', role, name, room: role === 'host' ? '' : room })); };
+  ws.onopen = () => { clearTimeout(timer); ws.send(JSON.stringify({ t: 'hello', role, name, room: role === 'host' ? '' : room, dev: devId(), plat: CFG.app ? 'app' : 'web' })); };
   ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch (e) { return; } onNet(d); };
   ws.onclose = () => {
     clearTimeout(timer);
@@ -4857,6 +4888,11 @@ function renderMenu() {
 // =====================================================================
 const TAGC = { NEW: '#00f0ff', BUFF: '#5dffa8', NERF: '#ff6680', CHANGE: '#ffc83d', EVENT: '#ff8a1f' };
 const PATCHES = [
+  { v: '2.9', title: 'LEADERBOARD', lead: 'Compete with every NEON RIFT player, on the web and on Android, on one shared leaderboard.', cards: [
+    { tag: 'NEW', t: 'LEADERBOARD', wide: true, items: ['<b>LEADERBOARD</b> on the main menu and on the results screen', 'Three boards: <b>BEST WAVE</b> and <b>HIGH SCORE</b> for solo, <b>ONLINE KILLS</b> for multiplayer', 'A weekly board that resets every Monday, plus all time, and last week\u2019s champion', 'Your solo runs are sent automatically; set your callsign on the leaderboard screen'] },
+    { tag: 'NEW', t: 'HOW SCORE WORKS', items: ['Kills x10 + bosses x500 + wave x200', 'x1.5 on HARD', 'Online kills count in matches with at least one other player'] },
+    { tag: 'NEW', t: 'OPTIONAL BONUSES', items: ['REVIVE AGAIN: a second, last-chance revive at half health', 'DAILY DROP on the class screen: once a day, start a run with 2 free augments', 'Always optional, never during a fight'] },
+  ] },
   { v: '2.8', title: 'YOUR FEEDBACK', lead: 'Thank you to everyone who played and sent feedback. This update is built from your comments.', cards: [
     { tag: 'CHANGE', t: 'LEVEL-UPS WITHOUT THE PAUSE', wide: true, items: ['Solo level-ups no longer stop the game: three small cards appear at the bottom while you keep playing', 'Your build picks the right augment for you after a short countdown (Builds → AUTO-PICK, now the default)', 'Want a different one? Tap a card, or press Z · X · C on PC'] },
     { tag: 'NEW', t: 'FULLSCREEN', items: ['FULLSCREEN button on the main menu and in the pause menu', 'Press F during a run to switch, so your mouse never drifts out of the window'] },
@@ -6190,8 +6226,8 @@ function pickMp(i) {
 // =====================================================================
 // SCREENS & STATE TRANSITIONS
 // =====================================================================
-const screens = { menu: $('scrMenu'), how: $('scrHow'), settings: $('scrSettings'), pause: $('scrPause'), level: $('scrLevel'), over: $('scrOver'), notes: $('scrNotes'), class: $('scrClass'), mp: $('scrMP'), lobby: $('scrLobby'), match: $('scrMatch'), builds: $('scrBuilds') };
-function showScreen(name) { for (const k in screens) screens[k].classList.toggle('show', k === name); renderNotice(); if (name === 'mp') checkNotice(); }
+const screens = { menu: $('scrMenu'), how: $('scrHow'), settings: $('scrSettings'), pause: $('scrPause'), level: $('scrLevel'), over: $('scrOver'), notes: $('scrNotes'), board: $('scrBoard'), class: $('scrClass'), mp: $('scrMP'), lobby: $('scrLobby'), match: $('scrMatch'), builds: $('scrBuilds') };
+function showScreen(name) { for (const k in screens) screens[k].classList.toggle('show', k === name); renderNotice(); if (name === 'mp') checkNotice(); if (name === 'class') refreshDaily(); }
 function setBodyState() {
   document.body.classList.toggle('ingame', state === 'playing');
   document.body.classList.toggle('paused', state !== 'playing');
@@ -6202,6 +6238,7 @@ function startSolo() {
   resetRun('solo', G.map, settings.difficulty, [{ id: 1, name: 'YOU', slot: 0, role: settings.role || 'assault' }], 1);
   state = 'playing'; showScreen(null); $('hud').classList.add('show'); $('bossBar').classList.remove('show'); hideMpOffer();
   setBodyState(); prepareWave(1); SFX.intensity(0.2);
+  if (dailyArmed) { dailyArmed = false; P.pending += 2; P.iframes = Math.max(P.iframes, 4); toast('SUPPLY DROP: 2 FREE AUGMENTS', C.gold); }
 }
 function pauseGame() {
   if (state !== 'playing' || G.ended) return;
@@ -6300,7 +6337,8 @@ function showEnd(m) {
       G.record = m.wave > best.wave || (m.wave === best.wave && m.time > best.time);
       if (G.record) { best = { wave: m.wave, time: m.time, kills: m.kills }; Store.set('best', best); }
       $('goRecord').textContent = G.record ? '★ NEW PERSONAL RECORD ★' : 'BEST: WAVE ' + best.wave + ' · ' + fmtTime(best.time);
-    } else $('goRecord').textContent = 'SQUAD: ' + m.rows.map(r => r.name + ' LV' + r.level).join(' · ');
+      $('goRank').textContent = ''; lbSubmit(m, me); if (!G.adRevives) h5RunEnd();
+    } else { $('goRecord').textContent = 'SQUAD: ' + m.rows.map(r => r.name + ' LV' + r.level).join(' · '); $('goRank').textContent = 'SQUAD KILLS COUNT ON THE MULTIPLAYER LEADERBOARD'; }
     $('btnOverRestart').textContent = NET.role === 'host' ? 'BACK TO LOBBY' : 'RESTART';
     $('btnOverRestart').style.display = NET.role === 'client' ? 'none' : '';
     $('btnOverMenu').textContent = isMP() ? 'LEAVE' : 'MAIN MENU';
@@ -6328,30 +6366,140 @@ function showEnd(m) {
 }
 // ----- optional rewarded ads (Android app only: the app sets window.NEON_RIFT_REWARDS; the website has none) -----
 let rewBusy = false;
-function rewardReady(kind) { try { const r = window.NEON_RIFT_REWARDS; return !!(r && r.ready(kind)); } catch (e) { return false; } }
+// Newer app shells and the web ads know every kind; older app shells only know 'revive' and 'boost'.
+const REW_FALLBACK = { revive2: 'revive', daily: 'boost' };
+function rewKind(k) { try { const r = window.NEON_RIFT_REWARDS; if (r && r.kinds && r.kinds[k]) return k; } catch (e) {} return REW_FALLBACK[k] || k; }
+function rewardReady(kind) { try { const r = window.NEON_RIFT_REWARDS; return !!(r && r.ready(rewKind(kind))); } catch (e) { return false; } }
 function refreshAdRow() {
   const solo = state === 'gameover' && G.mode === 'solo' && NET.role === 'none' && !rewBusy;
-  const rv = solo && !G.adRevived && rewardReady('revive'), bs = solo && rewardReady('boost');
+  const nRev = G.adRevives || 0, rv = solo && nRev < 2 && rewardReady(nRev ? 'revive2' : 'revive'), bs = solo && rewardReady('boost');
+  const rb = $('btnOverRevive'), lab = nRev ? '2' : '1';
+  if (rb.dataset.n !== lab) { rb.dataset.n = lab; rb.innerHTML = nRev ? '&#9654; REVIVE AGAIN<small>LAST CHANCE · HALF HEALTH · SHORT AD</small>' : '&#9654; REVIVE<small>WATCH A SHORT AD · FULL HEALTH</small>'; }
   $('btnOverRevive').style.display = rv ? '' : 'none'; $('btnOverBoost').style.display = bs ? '' : 'none';
   $('goAdRow').classList.toggle('show', rv || bs);
 }
 function watchReward(kind, onReward) {
   const r = window.NEON_RIFT_REWARDS; if (rewBusy || !r) return;
   rewBusy = true; refreshAdRow();
-  Promise.resolve(r.watch(kind)).then(ok => { rewBusy = false; if (ok) onReward(); else { toast('AD SKIPPED — NO REWARD', C.org); refreshAdRow(); } })
+  Promise.resolve(r.watch(rewKind(kind))).then(ok => { rewBusy = false; if (ok) onReward(); else { toast('AD SKIPPED — NO REWARD', C.org); refreshAdRow(); } })
     .catch(() => { rewBusy = false; toast('AD NOT AVAILABLE RIGHT NOW', C.org); refreshAdRow(); });
 }
 function adRevive() {
-  if (state !== 'gameover' || G.mode !== 'solo' || G.adRevived) return;
-  const p = P;
-  Object.assign(G, { adRevived: true, ended: false, deathT: 0, slowT: 0, timeScale: 1, endStats: null });
-  p.state = 'alive'; p.hp = p.maxHp; p.shield = p.maxShield; p.iframes = 3; p.dashT = 0; p.bleedT = 0; p.reviveT = 0;
+  if (state !== 'gameover' || G.mode !== 'solo' || (G.adRevives || 0) >= 2) return;
+  const p = P, second = (G.adRevives || 0) >= 1;
+  Object.assign(G, { adRevived: true, adRevives: (G.adRevives || 0) + 1, ended: false, deathT: 0, slowT: 0, timeScale: 1, endStats: null });
+  p.state = 'alive'; p.hp = second ? Math.ceil(p.maxHp * 0.5) : p.maxHp; p.shield = p.maxShield; p.iframes = 3; p.dashT = 0; p.bleedT = 0; p.reviveT = 0;
   for (const b of ebullets.arr) b.active = false;
   for (const e of query(p.x, p.y, 380)) { const dd = Math.sqrt(d2(e.x, e.y, p.x, p.y)) || 1; damageEnemy(e, 80 * p.S.dmgMul, false, (e.x - p.x) / dd * 700, (e.y - p.y) / dd * 700, p); }
   state = 'playing'; showScreen(null); $('hud').classList.add('show'); setBodyState(); SFX.intensity(0.45);
   ev(['fl', 0.8, C.gold, p.id]); ev(['sh', 0.7, p.id]); ev(['r', p.x, p.y, 380, C.gold, 0.7, 10]); ev(['bu', p.x, p.y, 40, C.gold, 100, 500, 0]);
-  ev(['b', 'SECOND CHANCE', 'SIGNAL RESTORED', 'FULL HEALTH · 3s SHIELD', C.gold, 2.2]); ev(['s', 'levelUp']); ev(['build', p.id]);
+  ev(['b', second ? 'LAST CHANCE' : 'SECOND CHANCE', 'SIGNAL RESTORED', second ? 'HALF HEALTH · 3s SHIELD' : 'FULL HEALTH · 3s SHIELD', C.gold, 2.2]); ev(['s', 'levelUp']); ev(['build', p.id]);
   VOX.say('Signal restored.', 'end', 2000, true);
+}
+// ----- daily supply drop (optional video, once a day: the next solo run starts with 2 free augments) -----
+let dailyArmed = false;
+const todayKey = () => new Date().toLocaleDateString('en-CA');
+function refreshDaily() {
+  const show = !dailyArmed && !rewBusy && Store.get('dailyDay', '') !== todayKey() && rewardReady('daily');
+  $('btnDaily').style.display = show ? '' : 'none';
+}
+setInterval(() => { if (screens.class.classList.contains('show')) refreshDaily(); }, 2000);
+function claimDaily() {
+  if (dailyArmed || Store.get('dailyDay', '') === todayKey()) return;
+  watchReward('daily', () => { Store.set('dailyDay', todayKey()); dailyArmed = true; refreshDaily(); toast('SUPPLY DROP READY — PRESS DEPLOY', C.gold); });
+  setTimeout(refreshDaily, 300);
+}
+// ----- leaderboard (shared by the website and the app; the server keeps it, see server.js) -----
+const LB = { board: 'wave', period: 'week', from: 'menu' };
+const LB_NAMES = { wave: 'BEST WAVE', score: 'HIGH SCORE', mp: 'ONLINE KILLS' };
+function devId() {
+  let d = Store.get('dev', '');
+  if (!/^[A-Za-z0-9]{12,40}$/.test(String(d))) { d = ''; const a = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (let i = 0; i < 20; i++) d += a[Math.floor(Math.random() * a.length)]; Store.set('dev', d); }
+  return d;
+}
+function callsign() { if (!settings.name) { settings.name = cleanName(''); saveSettings(); } return settings.name; }
+function lbSubmit(m, me, tries) {
+  const base = noticeBase(); if (!base || !me) return;
+  const body = { dev: devId(), name: callsign(), wave: m.wave, kills: m.kills, bosses: m.bosses, level: me.level, time: m.time, diff: settings.difficulty, role: P.role, plat: CFG.app ? 'app' : 'web' };
+  fetch(base + '/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(r => r.json().then(d => ({ st: r.status, d })))
+    .then(({ st, d }) => {
+      if (st === 429 && (tries || 0) < 2) { setTimeout(() => lbSubmit(m, me, (tries || 0) + 1), 9000); return; }
+      if (!d || !d.ok || !d.ranks || state !== 'gameover') return;
+      const w = d.ranks.wave.week, sc = d.ranks.score.week;
+      if (w || sc) $('goRank').textContent = 'THIS WEEK: #' + w + ' BEST WAVE · #' + sc + ' HIGH SCORE (' + fmtNum(d.score) + ')';
+    }).catch(() => {});
+}
+function openBoard(from) { LB.from = from || 'menu'; $('lbName').value = settings.name || ''; renderBoardTabs(); showScreen('board'); loadBoard(); }
+function closeBoard() { showScreen(LB.from === 'over' ? 'over' : 'menu'); }
+function renderBoardTabs() {
+  $('lbBoards').innerHTML = Object.keys(LB_NAMES).map(k => '<button class="seg-btn' + (k === LB.board ? ' on' : '') + '" data-k="' + k + '">' + LB_NAMES[k] + '</button>').join('');
+  $('lbPeriods').innerHTML = [['week', 'THIS WEEK'], ['all', 'ALL TIME']].map(x => '<button class="seg-btn' + (x[0] === LB.period ? ' on' : '') + '" data-k="' + x[0] + '">' + x[1] + '</button>').join('');
+}
+function loadBoard() {
+  const base = noticeBase(), t = $('lbTable'), want = LB.board + LB.period;
+  $('lbMe').textContent = '';
+  if (!base) { t.innerHTML = '<tr><td class="lb-empty">THE LEADERBOARD NEEDS THE GAME SERVER</td></tr>'; return; }
+  t.innerHTML = '<tr><td class="lb-empty">LOADING...</td></tr>';
+  fetch(base + '/leaderboard?board=' + LB.board + '&period=' + LB.period + '&limit=50&dev=' + devId(), { cache: 'no-store' })
+    .then(r => r.json()).then(d => { if (want === LB.board + LB.period && screens.board.classList.contains('show')) renderBoard(d); })
+    .catch(() => { t.innerHTML = '<tr><td class="lb-empty">SERVER OFFLINE — TRY AGAIN IN A FEW MINUTES</td></tr>'; });
+}
+function renderBoard(d) {
+  const mp = d.board === 'mp', me = d.me;
+  const head = '<tr><th>#</th><th>MERCENARY</th><th>' + (mp ? 'KILLS' : d.board === 'score' ? 'SCORE' : 'WAVE') + '</th>' + (mp ? '<th>MATCHES</th>' : '<th>KILLS</th><th>CLASS</th><th>TIME</th>') + '</tr>';
+  const row = e => {
+    const role = ROLES[e.role] || null;
+    return '<tr class="r' + e.rank + (me && me.id === e.id ? ' me' : '') + '"><td class="rk">' + e.rank + '</td><td>' + escapeHtml(e.name) +
+      '<span class="lb-tag">' + (e.plat === 'app' ? 'APP' : 'WEB') + '</span>' + (e.diff === 'hard' ? '<span class="lb-tag hard">HARD</span>' : '') + '</td><td><b>' + fmtNum(e.value) + '</b></td>' +
+      (mp ? '<td>' + (e.matches || 1) + '</td>' : '<td>' + fmtNum(e.kills || 0) + '</td><td' + (role ? ' style="color:' + role.color + '"' : '') + '>' + (role ? role.tag : '—') + '</td><td>' + fmtTime(e.time || 0) + '</td>') + '</tr>';
+  };
+  const empty = mp ? 'NO ONLINE MATCHES YET' + (d.period === 'week' ? ' THIS WEEK' : '') : 'NO RUNS YET' + (d.period === 'week' ? ' THIS WEEK — BE THE FIRST' : '');
+  $('lbTable').innerHTML = head + (d.top.length ? d.top.map(row).join('') : '<tr><td colspan="6" class="lb-empty">' + empty + '</td></tr>');
+  let line = me ? 'YOU: #' + me.rank + ' OF ' + d.total + ' · ' + fmtNum(me.value) + ' ' + (mp ? 'KILLS' : d.board === 'score' ? 'POINTS' : 'WAVES')
+    : mp ? 'PLAY ONLINE WITH AT LEAST ONE FRIEND TO GET ON THIS BOARD' : 'FINISH A SOLO RUN TO GET ON THIS BOARD';
+  const lw = d.period === 'week' && d.lastWeek && d.lastWeek.top && d.lastWeek.top[d.board] && d.lastWeek.top[d.board][0];
+  if (lw) line += '  ·  LAST WEEK’S CHAMPION: ' + lw.name;
+  $('lbMe').textContent = line;
+}
+// ----- web ads: Google AdSense H5 Games Ads (Ad Placement API) -----
+// Off until Google approves the site for H5 Games Ads: then set enabled: true and test: false.
+// Never runs in the Android app (that uses AdMob) or on other hosts (localhost, LAN).
+const H5_ADS = { enabled: false, test: true, client: 'ca-pub-2605809513765903', hosts: ['game.noorpersonalspace.africa'], everyRuns: 3, minMinutes: 4 };
+const H5 = { on: false, ready: false, runs: 0, last: Date.now() };
+function h5Mute() { try { if (SFX.ctx) SFX.ctx.suspend(); } catch (e) {} }
+function h5Unmute() { try { if (SFX.ctx) SFX.ctx.resume(); } catch (e) {} }
+function h5Init() {
+  if (CFG.app || !H5_ADS.enabled || !H5_ADS.client || H5_ADS.hosts.indexOf(location.hostname) < 0 || window.NEON_RIFT_REWARDS) return;
+  window.adsbygoogle = window.adsbygoogle || [];
+  const adq = function (o) { window.adsbygoogle.push(o); };
+  window.adBreak = window.adConfig = adq;
+  const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
+  sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + H5_ADS.client;
+  sc.setAttribute('data-ad-client', H5_ADS.client); sc.setAttribute('data-ad-frequency-hint', '120s');
+  if (H5_ADS.test) sc.setAttribute('data-adbreak-test', 'on');
+  document.head.appendChild(sc);
+  H5.on = true;
+  adq({ preloadAdBreaks: 'on', sound: 'on', onReady: () => { H5.ready = true; } });
+  window.NEON_RIFT_REWARDS = {
+    kinds: { revive: 1, revive2: 1, boost: 1, daily: 1 },
+    ready: () => H5.ready,
+    watch: (kind) => new Promise((resolve) => {
+      let ok = false, done = false;
+      const fin = () => { if (done) return; done = true; h5Unmute(); if (ok) { H5.last = Date.now(); H5.runs = 0; } resolve(ok); };
+      adq({ type: 'reward', name: 'reward-' + kind, beforeAd: h5Mute, afterAd: h5Unmute,
+        beforeReward: (showAdFn) => showAdFn(), adDismissed: () => { ok = false; }, adViewed: () => { ok = true; },
+        adBreakDone: (info) => { if (info && info.breakStatus === 'viewed') ok = true; fin(); } });
+      setTimeout(fin, 120000);
+    }),
+  };
+}
+function h5RunEnd() { H5.runs++; }
+// Natural break: leaving the solo results screen (RESTART / MAIN MENU). Google also limits how often ads show.
+function h5Interstitial() {
+  if (!H5.on || !H5.ready || H5.runs < H5_ADS.everyRuns || Date.now() - H5.last < H5_ADS.minMinutes * 60000) return;
+  H5.runs = 0; H5.last = Date.now();
+  window.adBreak({ type: 'next', name: 'run-end', beforeAd: h5Mute, afterAd: h5Unmute });
 }
 function adHeadStart() {
   if (state !== 'gameover' || G.mode !== 'solo') return;
@@ -6505,8 +6653,17 @@ wireBtn('btnResume', resumeGame);
 wireBtn('btnRestart', () => { if (NET.role === 'host') backToLobby(); else startSolo(); });
 wireBtn('btnPauseSettings', () => openSettings('pause'));
 wireBtn('btnPauseMenu', toMenu);
-wireBtn('btnOverRestart', () => { if (NET.role === 'host') backToLobby(); else startSolo(); });
-wireBtn('btnOverMenu', toMenu);
+wireBtn('btnOverRestart', () => { if (NET.role === 'host') backToLobby(); else { if (G.mode === 'solo') h5Interstitial(); startSolo(); } });
+wireBtn('btnOverMenu', () => { if (G.mode === 'solo' && NET.role === 'none') h5Interstitial(); toMenu(); });
+wireBtn('btnOverBoard', () => openBoard('over'));
+wireBtn('btnBoard', () => openBoard('menu'));
+wireBtn('btnBoardBack', closeBoard);
+wireBtn('btnDaily', claimDaily);
+wireBtn('lbNameSave', () => { settings.name = cleanName($('lbName').value); $('lbName').value = settings.name; $('mpName').value = settings.name; saveSettings(); toast('CALLSIGN SAVED — USED FROM YOUR NEXT RUN', C.green); });
+$('lbBoards').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; SFX.click(); LB.board = b.dataset.k; renderBoardTabs(); loadBoard(); });
+$('lbPeriods').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; SFX.click(); LB.period = b.dataset.k; renderBoardTabs(); loadBoard(); });
+$('lbName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('lbNameSave').click(); });
+h5Init();
 wireBtn('btnOverRevive', () => watchReward('revive', adRevive));
 wireBtn('btnOverBoost', () => watchReward('boost', adHeadStart));
 wireBtn('btnMatchLobby', backToLobby);
@@ -6561,6 +6718,7 @@ window.addEventListener('keydown', e => {
   const k = e.code;
   const tg = e.target && e.target.tagName;
   if (tg === 'INPUT' || tg === 'TEXTAREA') { if (k === 'Escape') e.target.blur(); return; }
+  if (k === 'Escape' && screens.board.classList.contains('show')) { closeBoard(); return; }
   if (k === 'Escape' && screens.builds.classList.contains('show')) { const m = $('bdModal'); if (m.classList.contains('show')) m.classList.remove('show'); else closeBuilds(); return; }
   if (k === 'Space' || k === 'Tab' || k.indexOf('Arrow') === 0) e.preventDefault();
   if (k === 'Tab') { if (!e.repeat) setTab(true); return; }
@@ -6642,6 +6800,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 // Android back button (app build): returns true if handled, false on the main menu (the app then minimizes).
 window.NEON_RIFT_BACK = () => {
   if (state === 'menu' && screens.menu.classList.contains('show')) return false;
+  if (screens.board.classList.contains('show')) { closeBoard(); return true; }
   if (state === 'lobby') { $('btnLeave').click(); return true; }
   if (state === 'gameover') { $('btnOverMenu').click(); return true; }
   if (state === 'matchend') { $('btnMatchMenu').click(); return true; }

@@ -18,6 +18,7 @@ import {
   FaBullhorn,
   FaBrain,
   FaExternalLinkAlt,
+  FaTrophy,
 } from "react-icons/fa";
 import "./Admin.css";
 
@@ -615,6 +616,85 @@ function LocalLLM({ token, onAuthError }) {
   );
 }
 
+/* ---------------------------------------------------------------- leaderboard */
+
+const LB_BOARDS = [
+  { key: "wave", label: "Best wave" },
+  { key: "score", label: "High score" },
+  { key: "mp", label: "Online kills" },
+];
+
+function LeaderboardAdmin({ token, onAuthError }) {
+  const [board, setBoard] = useState("wave");
+  const [period, setPeriod] = useState("week");
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api(`/api/admin/leaderboard?board=${board}&period=${period}`, { token });
+      if (d.ok) { setData(d); setError(""); } else setError(d.message);
+    } catch (err) {
+      if (err.status === 401) onAuthError();
+      else setError(err.message);
+    }
+  }, [token, board, period, onAuthError]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const remove = async (e, ban) => {
+    const what = ban ? `Remove ${e.name} from every board and ignore their future scores?` : `Remove ${e.name} from this board (this week and all time)?`;
+    if (!window.confirm(what)) return;
+    setBusy(e.id);
+    try {
+      await api("/api/admin/leaderboard/remove", { token, method: "POST", body: { id: e.id, board: ban ? undefined : board, ban } });
+      await load();
+    } catch (err) {
+      if (err.status === 401) onAuthError();
+      else setError(err.message);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <section className="adm-card">
+      <div className="adm-section-head">
+        <h2><FaTrophy /> Leaderboard</h2>
+        <div className="adm-tabs">
+          {LB_BOARDS.map((b) => (
+            <button key={b.key} type="button" className={b.key === board ? "on" : ""} onClick={() => setBoard(b.key)}>{b.label}</button>
+          ))}
+          <button type="button" className={period === "week" ? "on" : ""} onClick={() => setPeriod("week")}>This week</button>
+          <button type="button" className={period === "all" ? "on" : ""} onClick={() => setPeriod("all")}>All time</button>
+          <button type="button" onClick={load} aria-label="Reload leaderboard"><FaSyncAlt /></button>
+        </div>
+      </div>
+      {error && <div className="adm-error">{error}</div>}
+      {data && data.top.length === 0 && <p className="adm-muted">No entries yet.</p>}
+      {data && data.top.length > 0 && (
+        <ul className="adm-lobbies adm-board">
+          {data.top.map((e) => (
+            <li key={e.id}>
+              <code>#{e.rank}</code> {e.name}
+              <small>
+                {e.plat === "app" ? "Android" : "Web"}
+                {e.diff === "hard" ? " · hard" : ""}
+                {board === "mp" ? ` · ${e.matches || 1} matches` : ` · wave ${e.wave} · ${e.kills} kills · ${since(e.at)} ago`}
+              </small>
+              <span>{Number(e.value).toLocaleString()}</span>
+              <button type="button" className="adm-btn adm-btn--stop" disabled={busy === e.id} onClick={() => remove(e, false)}>Remove</button>
+              <button type="button" className="adm-btn adm-btn--stop" disabled={busy === e.id} onClick={() => remove(e, true)}>Ban</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {data && <p className="adm-muted">{data.total} players on this board · week of {data.week}. Solo scores come from the game, so remove anything impossible.</p>}
+    </section>
+  );
+}
+
 /* ---------------------------------------------------------------- logs */
 
 function Logs({ token, onAuthError }) {
@@ -856,6 +936,8 @@ function Dashboard({ token, onLogout }) {
       <LocalLLM token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
 
       <Announcement token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
+
+      <LeaderboardAdmin token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
 
       <Analytics token={token} onAuthError={() => onLogout("Your session expired. Please sign in again.")} />
 

@@ -650,3 +650,12 @@
 .adm-meter--bad div {
   background: #f87171;
 }
+
+.adm-board li {
+  flex-wrap: wrap;
+}
+
+.adm-board li .adm-btn {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.78rem;
+}
