@@ -60,14 +60,25 @@ function isLocalReq(req) { return /^(::1|127\.|::ffff:127\.)/.test(req.socket.re
 // A player is a random device id kept by the game; only a salted hash of it is ever sent out.
 const LB_FILE = path.join(__dirname, 'leaderboard.json');
 const LB_BOARDS = ['wave', 'score', 'mp'];
+// Allowed cosmetics sent by the game (rank titles and name colours from the ARMORY)
+const LB_TITLES = ['RECRUIT', 'RUNNER', 'STRIKER', 'VETERAN', 'ELITE', 'RIFTWALKER', 'VOIDBORN', 'LEGEND'];
+const LB_NC = ['gold', 'mag', 'green', 'violet'];
+// Daily challenge: one board per UTC day (today and yesterday are kept).
+const utcDay = (off) => new Date(Date.now() - (off || 0) * 86400000).toISOString().slice(0, 10);
 const LB_MAX = 5000;
 const emptyBoards = () => ({ wave: {}, score: {}, mp: {} });
 function weekKey() {
   const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return d.toLocaleDateString('en-CA');
 }
-let lb = { week: weekKey(), all: emptyBoards(), weekly: emptyBoards(), lastWeek: null, banned: [] };
+let lb = { week: weekKey(), all: emptyBoards(), weekly: emptyBoards(), lastWeek: null, banned: [], daily: {} };
 try { const d = JSON.parse(fs.readFileSync(LB_FILE, 'utf8')); if (d && d.all) lb = Object.assign(lb, d); } catch (e) { /* first run */ }
+if (!lb.daily) lb.daily = {};
+function dailyBoard(day) {
+  for (const k of Object.keys(lb.daily)) if (k !== utcDay(0) && k !== utcDay(1)) { delete lb.daily[k]; lbDirty = true; }
+  if (!lb.daily[day]) lb.daily[day] = {};
+  return lb.daily[day];
+}
 let lbDirty = false;
 const lbSecret = () => stats.secret;
 const lbId = (dev) => crypto.createHash('sha256').update('lb' + lbSecret() + dev).digest('hex').slice(0, 10);
@@ -76,7 +87,7 @@ function lbSorted(board) {
 }
 function lbPublic(e, i) {
   return { rank: i + 1, id: lbId(e.dev), name: e.name, value: e.value, wave: e.wave, kills: e.kills, bosses: e.bosses, level: e.level,
-    time: e.time, role: e.role, diff: e.diff, plat: e.plat, matches: e.matches, at: e.at };
+    time: e.time, role: e.role, diff: e.diff, plat: e.plat, matches: e.matches, at: e.at, title: e.title || undefined, nc: e.nc || undefined };
 }
 function lbRoll() {
   const k = weekKey();
@@ -132,7 +143,17 @@ function lbSubmitSolo(b, ip) {
   if (lbTooSoon('ip|' + ip) || lbTooSoon('dev|' + b.dev)) return { status: 429, body: { ok: false, message: 'Too fast, try again in a few seconds.' } };
   const diff = b.diff === 'hard' ? 'hard' : 'normal';
   const score = Math.round((kills * 10 + bosses * 500 + wave * 200) * (diff === 'hard' ? 1.5 : 1));
-  const base = { dev: b.dev, name, wave, kills, bosses, level, time, diff, role: String(b.role || '').replace(/[^a-z]/g, '').slice(0, 12), plat: b.plat === 'app' ? 'app' : 'web', at: new Date().toISOString() };
+  const base = { dev: b.dev, name, wave, kills, bosses, level, time, diff, role: String(b.role || '').replace(/[^a-z]/g, '').slice(0, 12), plat: b.plat === 'app' ? 'app' : 'web', at: new Date().toISOString(),
+    title: LB_TITLES.includes(b.title) ? b.title : '', nc: LB_NC.includes(b.nc) ? b.nc : '' };
+  if (b.daily !== undefined) {
+    if (b.daily !== utcDay(0) && b.daily !== utcDay(1)) return { status: 400, body: { ok: false, message: 'That daily challenge has ended.' } };
+    const board = dailyBoard(b.daily), old = board[b.dev], entry = Object.assign({}, base, { value: score });
+    if (!old || score > old.value) board[b.dev] = entry; else old.name = name;
+    if (Object.keys(board).length > LB_MAX) for (const e of lbSorted(board).slice(LB_MAX)) delete board[e.dev];
+    lbDirty = true;
+    const i = lbSorted(board).findIndex(e => e.dev === b.dev);
+    return { status: 200, body: { ok: true, score, ranks: { daily: i + 1 } } };
+  }
   lbPut('wave', Object.assign({}, base, { value: wave }), false);
   lbPut('score', Object.assign({}, base, { value: score }), false);
   const ranks = {};
@@ -159,6 +180,13 @@ function lbFromMatch(r, text) {
 }
 function lbGet(q) {
   lbRoll();
+  if (q.get('board') === 'daily') {
+    const day = utcDay(0), list = lbSorted(dailyBoard(day)), limit = Math.max(1, Math.min(100, parseInt(q.get('limit'), 10) || 50));
+    const dev = q.get('dev'); let me = null;
+    if (lbDevOk(dev)) { const i = list.findIndex(e => e.dev === dev); if (i >= 0) me = lbPublic(list[i], i); }
+    const y = lbSorted(dailyBoard(utcDay(1)))[0];
+    return { board: 'daily', period: 'day', day, week: lb.week, total: list.length, top: list.slice(0, limit).map(lbPublic), me, yesterday: y ? lbPublic(y, 0) : null };
+  }
   const board = LB_BOARDS.includes(q.get('board')) ? q.get('board') : 'wave';
   const per = q.get('period') === 'week' ? 'weekly' : 'all';
   const limit = Math.max(1, Math.min(100, parseInt(q.get('limit'), 10) || 50));
@@ -174,6 +202,7 @@ function lbRemove(id, board, ban) {
     if (board && board !== b) continue;
     for (const [dev] of Object.entries(lb[per][b])) if (lbId(dev) === id) { delete lb[per][b][dev]; n++; }
   }
+  if (!board || board === 'daily') for (const day of Object.keys(lb.daily)) for (const dev of Object.keys(lb.daily[day])) if (lbId(dev) === id) { delete lb.daily[day][dev]; n++; }
   if (ban && !lb.banned.includes(id)) lb.banned.push(id);
   lbDirty = true;
   return n;
@@ -213,7 +242,7 @@ const server = http.createServer((req, res) => {
       readBody(req, 2048, (b) => {
         const id = String(b.id || '').replace(/[^a-f0-9]/g, '').slice(0, 10);
         if (id.length !== 10) { send(400, { ok: false, message: 'Bad id.' }); return; }
-        const n = lbRemove(id, LB_BOARDS.includes(b.board) ? b.board : null, !!b.ban);
+        const n = lbRemove(id, LB_BOARDS.includes(b.board) || b.board === 'daily' ? b.board : null, !!b.ban);
         send(200, { ok: true, removed: n, banned: !!b.ban });
       });
       return;

@@ -128,6 +128,7 @@ function useLobbies() {
 const BOARDS = [
   { key: "wave", label: "Best wave", unit: "wave" },
   { key: "score", label: "High score", unit: "pts" },
+  { key: "daily", label: "Daily challenge", unit: "pts" },
   { key: "mp", label: "Online kills", unit: "kills" },
 ];
 
@@ -149,7 +150,7 @@ function Leaderboard() {
   return (
     <section id="leaderboard" className="game-card">
       <div className="game-card-head">
-        <h2>This week's leaderboard</h2>
+        <h2>Leaderboard</h2>
         <div className="game-tabs">
           {BOARDS.map((b) => (
             <button key={b.key} type="button" className={b.key === board ? "on" : ""} onClick={() => setBoard(b.key)}>
@@ -174,7 +175,7 @@ function Leaderboard() {
           ))}
         </ol>
       )}
-      <p className="game-hint">Web and Android players share one board. It resets every Monday.</p>
+      <p className="game-hint">Web and Android players share one board. Weekly boards reset every Monday, the daily challenge every day (UTC).</p>
     </section>
   );
 }

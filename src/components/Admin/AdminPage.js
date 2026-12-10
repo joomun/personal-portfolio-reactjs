@@ -621,6 +621,7 @@ function LocalLLM({ token, onAuthError }) {
 const LB_BOARDS = [
   { key: "wave", label: "Best wave" },
   { key: "score", label: "High score" },
+  { key: "daily", label: "Daily" },
   { key: "mp", label: "Online kills" },
 ];
 

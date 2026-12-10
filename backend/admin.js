@@ -302,7 +302,7 @@ function registerAdminRoutes(app, { authRequired, log, getPublicIp }) {
 
   // Leaderboard moderation (the game server keeps the boards; removing is allowed from this machine only).
   app.get('/api/admin/leaderboard', authRequired, async (req, res) => {
-    const board = ['wave', 'score', 'mp'].includes(req.query.board) ? req.query.board : 'wave';
+    const board = ['wave', 'score', 'mp', 'daily'].includes(req.query.board) ? req.query.board : 'wave';
     const period = req.query.period === 'all' ? 'all' : 'week';
     const data = await getJson(`/leaderboard?board=${board}&period=${period}&limit=100`);
     if (!data) return res.json({ ok: false, message: 'The game server is offline or on the old version: restart NeonRift.' });
