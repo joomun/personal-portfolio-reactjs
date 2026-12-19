@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const { registerAdminRoutes } = require('./admin');
+const { registerPhotoRoutes } = require('./photos');
 
 const app = express();
 // Caddy runs on this machine and forwards the real visitor IP; trust only that local proxy.
@@ -54,6 +55,7 @@ function F_PrintError(message) {
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
+  'http://localhost:4000', // the /photos page, opened on this PC
   'https://www.noorpersonalspace.africa',
   'https://noorpersonalspace.africa',
   'https://api.noorpersonalspace.africa',
@@ -304,6 +306,8 @@ registerAdminRoutes(app, {
   log: F_PrintLog,
   getPublicIp: () => currentPublicIp,
 });
+
+registerPhotoRoutes(app, { authRequired, log: F_PrintLog, jwtSecret: JWT_SECRET });
 
 const server = app.listen(PORT, () => {
   const message = `Public IP monitor running on http://localhost:${PORT}`;

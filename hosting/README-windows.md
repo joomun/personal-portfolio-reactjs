@@ -78,3 +78,23 @@ restarting them is fine (they come back in a few seconds). The same controls wor
 `.\service-control.ps1` (status as JSON) or `.\service-control.ps1 -Action restart -Name NeonRift`.
 
 Eight wrong passwords from one IP lock that IP out for 15 minutes.
+
+## Photo Lab
+
+Open https://api.noorpersonalspace.africa/photos on your phone and sign in with the admin user.
+Photos you add are edited on this PC (Natural, Huawei or Vivid look) and can be downloaded again.
+It runs inside the Backend service (`backend/photos.js`, `photo-worker.js`, `photos.html`).
+
+- **First time, or after pulling on a new PC**: run `npm install` in `backend`, then restart Backend.
+  Until then the page says editing is not installed; everything else keeps working.
+- **Where photos are kept**: `hosting\photos\` (not committed). Originals are never changed. Set
+  `PHOTO_DIR=D:\Photos` in `backend\.env` to use another drive. Uploads stop below 5 GB free.
+- **Delete** moves a photo to `hosting\photos\_trash`. Empty that folder by hand to free the space.
+- **Formats**: JPEG, PNG and WebP up to 80 MB. No RAW (.NEF) or HEIC. Edited copies contain no
+  location or camera data.
+- **Sign-in** lasts 60 days and opens photos only, not the admin page. Changing `JWT_SECRET` signs everyone out.
+
+For an app: `POST /api/login`, then `POST /api/photos/session` with that token as `Authorization: Bearer`.
+Keep the token it returns and send it as Bearer to `POST /api/photos?name=DSC_0001.JPG&look=huawei`
+(body = the file), `GET /api/photos` (list and status) and `GET /api/photos/<id>/edited` (download).
+Sending the same file twice is safe: it returns the photo that is already there.

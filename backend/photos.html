@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181b">
+<title>Photo Lab</title>
+<style>
+:root { --bg:#16181b; --panel:#22252a; --line:#3a3f46; --text:#f1f2f3; --dim:#a9afb7; --accent:#f5a81c; --ink:#1b1400; --bad:#ff9a8a; color-scheme:dark; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui,sans-serif; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
+main,header { max-width:1100px; margin:0 auto; }
+header { display:flex; align-items:center; justify-content:space-between; padding:16px 0; }
+h1 { font-size:1.25rem; margin:0; }
+button,.btn { font:inherit; font-weight:600; min-height:46px; padding:0 18px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+button:disabled { opacity:.5; cursor:default; }
+.main { background:var(--accent); border-color:var(--accent); color:var(--ink); }
+.plain { background:none; border:0; color:var(--dim); padding:0 4px; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+#login { max-width:360px; margin:12vh auto 0; display:grid; gap:14px; }
+#login p { margin:0; color:var(--dim); }
+label { display:grid; gap:6px; }
+input[type=text],input[type=password] { font:inherit; min-height:46px; padding:0 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); width:100%; }
+.bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:16px; }
+.bar .main { flex:1 1 200px; max-width:320px; }
+.looks { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.looks button { border:0; border-radius:0; padding:0 14px; color:var(--dim); background:var(--panel); }
+.looks button[aria-pressed=true] { background:var(--text); color:var(--bg); }
+.looks button:focus-visible { outline-offset:-4px; }
+#uploads { display:grid; gap:8px; margin-bottom:16px; }
+.up { background:var(--panel); border-radius:8px; padding:10px 12px; font-size:.9rem; }
+.up div { display:flex; justify-content:space-between; gap:12px; }
+.up div span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.up progress { width:100%; height:6px; accent-color:var(--accent); display:block; margin-top:8px; }
+.err { color:var(--bad); }
+#grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(105px,1fr)); gap:4px; }
+#grid button { padding:0; border:0; border-radius:0; aspect-ratio:1; min-height:0; position:relative; overflow:hidden; font-size:.85rem; color:var(--dim); }
+#grid img { width:100%; height:100%; object-fit:cover; position:absolute; inset:0; }
+#empty { color:var(--dim); max-width:42ch; }
+dialog { border:0; padding:0; width:100%; height:100%; max-width:none; max-height:none; background:var(--bg); color:var(--text); }
+dialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+.top { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 16px; }
+#vname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stage { display:grid; place-items:center; min-height:0; overflow:hidden; padding:0 8px; }
+.cmp { position:relative; line-height:0; touch-action:pan-y; }
+.cmp img { max-width:calc(100vw - 16px); max-height:calc(100dvh - 235px); display:block; }
+.cmp .b { position:absolute; inset:0; width:100%; height:100%; clip-path:inset(0 calc(100% - var(--x)) 0 0); }
+.cmp i { position:absolute; top:0; bottom:0; left:var(--x); width:2px; margin-left:-1px; background:#fff; pointer-events:none; }
+.cmp i::after { content:""; position:absolute; top:50%; left:50%; width:30px; height:30px; margin:-15px; border-radius:50%; background:#fff; }
+.cmp input { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:ew-resize; }
+.cmp:has(input:focus-visible) { outline:3px solid var(--accent); }
+.cmp b { position:absolute; bottom:8px; background:#000a; line-height:1.2; padding:4px 8px; border-radius:4px; font-size:.8rem; font-weight:500; pointer-events:none; }
+.tools { padding:12px 16px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+#vmsg { width:100%; text-align:center; margin:0; font-size:.9rem; color:var(--dim); min-height:1.4em; }
+</style>
+</head>
+<body>
+<form id="login" hidden>
+  <h1>Photo Lab</h1>
+  <p>Use your admin username and password. This phone stays signed in for 60 days.</p>
+  <label>Username <input type="text" id="user" autocomplete="username" autocapitalize="none" required></label>
+  <label>Password <input type="password" id="pass" autocomplete="current-password" required></label>
+  <div id="loginErr" class="err" role="alert"></div>
+  <button class="main">Sign in</button>
+</form>
+
+<div id="app" hidden>
+  <header><h1>Photo Lab</h1><button class="plain" id="out">Sign out</button></header>
+  <main>
+    <div class="bar">
+      <button class="main" id="pick">Add photos</button>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <div class="looks" id="newLook" role="group" aria-label="Look for new photos"></div>
+    </div>
+    <div id="msg" class="err" role="alert"></div>
+    <div id="uploads" aria-live="polite"></div>
+    <div id="grid"></div>
+    <p id="empty" hidden>No photos yet. Add some from your phone and the PC will edit them in the look you picked.</p>
+  </main>
+</div>
+
+<dialog id="view" aria-label="Photo">
+  <div class="top"><span id="vname"></span><button class="plain" id="close">Close</button></div>
+  <div class="stage"><div class="cmp" id="cmp" style="--x:50%">
+    <img id="after" alt="Edited photo"><img id="before" class="b" alt=""><i></i>
+    <b style="left:8px">Before</b><b style="right:8px">After</b>
+    <input type="range" id="slide" min="0" max="100" value="50" aria-label="Compare before and after">
+  </div></div>
+  <div class="tools">
+    <p id="vmsg" role="status"></p>
+    <div class="looks" id="vlook" role="group" aria-label="Look"></div>
+    <a class="btn main" id="dl">Download edited</a>
+    <a class="btn" id="dlo">Original</a>
+    <button id="del">Delete</button>
+  </div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NAMES = { natural: 'Natural', huawei: 'Huawei', vivid: 'Vivid' };
+let photos = [], openId = null, timer = null, look = 'huawei';
+try { look = NAMES[localStorage.look] ? localStorage.look : look; } catch {}
+
+const current = () => photos.find((p) => p.id === openId);
+
+async function api(path, method = 'GET', body, headers = {}) {
+  let res;
+  try {
+    res = await fetch(path, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body && JSON.stringify(body) });
+  } catch { throw new Error('Cannot reach the PC. Check your connection and try again.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.message || `The server answered with error ${res.status}.`), { status: res.status });
+  return data;
+}
+
+function lookButtons(box, get, set) {
+  for (const key of Object.keys(NAMES)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = NAMES[key]; b.dataset.look = key;
+    b.onclick = () => set(key);
+    box.append(b);
+  }
+  box.sync = () => { for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.look === get()); };
+  box.sync();
+}
+lookButtons($('newLook'), () => look, (k) => { look = k; try { localStorage.look = k; } catch {} $('newLook').sync(); });
+lookButtons($('vlook'), () => current()?.look, async (k) => {
+  const p = current();
+  if (!p || (p.look === k && p.status === 'ready')) return;
+  try { Object.assign(p, (await api(`/api/photos/${p.id}/look`, 'POST', { look: k })).photo); drawView(); refresh(); }
+  catch (e) { $('vmsg').textContent = e.message; }
+});
+
+const url = (p, f) => `/api/photos/${p.id}/${f}?v=${p.version}`;
+const busy = (p) => p.status === 'queued' || p.status === 'editing';
+
+function showLogin() { $('app').hidden = true; $('login').hidden = false; if ($('view').open) $('view').close(); }
+
+async function refresh() {
+  clearTimeout(timer);
+  try {
+    photos = (await api('/api/photos')).photos;
+    $('login').hidden = true; $('app').hidden = false; $('msg').textContent = '';
+    drawGrid();
+    if (openId) current() ? drawView() : $('view').close();
+  } catch (e) {
+    if (e.status === 401) return showLogin();
+    $('app').hidden = false; $('msg').textContent = e.message;
+  }
+  if (photos.some(busy)) timer = setTimeout(refresh, 1500);
+}
+
+function drawGrid() {
+  $('empty').hidden = photos.length > 0;
+  const old = new Map([...$('grid').children].map((b) => [b.dataset.key, b]));
+  $('grid').replaceChildren(...photos.map((p) => {
+    const key = `${p.id}:${p.version}:${p.status}`;
+    if (old.has(key)) return old.get(key);
+    const b = document.createElement('button');
+    b.dataset.key = key;
+    b.setAttribute('aria-label', `Open ${p.name}`);
+    b.append(busy(p) ? 'Editing…' : p.status === 'failed' ? 'Failed' : '');
+    if (p.status === 'ready') { const i = new Image(); i.loading = 'lazy'; i.alt = ''; i.src = url(p, 'thumb'); b.append(i); }
+    b.onclick = () => { openId = p.id; $('slide').value = 50; $('cmp').style.setProperty('--x', '50%'); $('vmsg').textContent = ''; drawView(); $('view').showModal(); };
+    return b;
+  }));
+}
+
+function drawView() {
+  const p = current();
+  if (!p) return;
+  $('vname').textContent = p.name;
+  $('cmp').hidden = !p.version;
+  if (p.version && $('after').dataset.key !== url(p, 'after')) {
+    $('after').dataset.key = url(p, 'after');
+    $('after').src = url(p, 'after'); $('before').src = url(p, 'before');
+  }
+  $('dl').href = url(p, 'edited'); $('dlo').href = url(p, 'original');
+  $('dl').hidden = p.status !== 'ready';
+  $('del').disabled = busy(p);
+  for (const b of $('vlook').children) b.disabled = busy(p);
+  $('vmsg').textContent = busy(p) ? 'Editing on your PC…' : p.status === 'failed' ? `Could not edit this photo: ${p.error}` : `${p.width} × ${p.height}`;
+  $('vlook').sync();
+}
+
+$('slide').oninput = (e) => $('cmp').style.setProperty('--x', `${e.target.value}%`);
+$('close').onclick = () => $('view').close();
+$('view').onclose = () => { openId = null; };
+$('del').onclick = async () => {
+  const p = current();
+  if (!p || !confirm(`Delete "${p.name}"? It moves to the _trash folder on your PC.`)) return;
+  try { await api(`/api/photos/${p.id}`, 'DELETE'); $('view').close(); refresh(); } catch (e) { $('vmsg').textContent = e.message; }
+};
+
+/* uploads: one at a time, retried when the connection drops */
+const waiting = [];
+let sending = false;
+$('pick').onclick = () => $('file').click();
+$('file').onchange = (e) => {
+  for (const f of e.target.files) {
+    const row = document.createElement('div');
+    row.className = 'up';
+    row.innerHTML = '<div><span></span><span>Waiting</span></div><progress max="1" value="0"></progress>';
+    row.querySelector('span').textContent = f.name;
+    $('uploads').append(row);
+    waiting.push({ f, row, look });
+  }
+  e.target.value = '';
+  sendAll();
+};
+function send({ f, row, look: l }) {
+  return new Promise((done, fail) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `/api/photos?look=${l}&name=${encodeURIComponent(f.name)}`);
+    x.setRequestHeader('Content-Type', f.type || 'application/octet-stream');
+    x.upload.onprogress = (e) => { row.querySelector('progress').value = e.loaded / e.total; };
+    x.onload = () => {
+      let d = {}; try { d = JSON.parse(x.responseText); } catch {}
+      if (x.status < 300) done(d);
+      else fail(Object.assign(new Error(d.message || `Error ${x.status}`), { final: x.status < 500 || x.status === 507 || x.status === 503, status: x.status }));
+    };
+    x.onerror = () => fail(new Error('Connection lost'));
+    x.send(f);
+  });
+}
+async function sendAll() {
+  if (sending) return;
+  sending = true;
+  while (waiting.length) {
+    const job = waiting.shift();
+    const state = job.row.querySelectorAll('span')[1];
+    for (let attempt = 1; ; attempt += 1) {
+      state.textContent = 'Sending'; state.className = '';
+      try {
+        const d = await send(job);
+        if (d.duplicate) { state.textContent = 'Already in your gallery'; setTimeout(() => job.row.remove(), 4000); } else job.row.remove();
+        refresh();
+        break;
+      } catch (e) {
+        state.className = 'err';
+        if (e.status === 401) { showLogin(); }
+        if (e.final || attempt === 5) {
+          state.textContent = e.message;
+          const again = document.createElement('button');
+          again.type = 'button'; again.className = 'plain'; again.textContent = 'Try again';
+          again.onclick = () => { again.remove(); waiting.push(job); sendAll(); };
+          job.row.append(again);
+          break;
+        }
+        state.textContent = `${e.message}, retrying`;
+        await new Promise((r) => setTimeout(r, attempt * 3000));
+      }
+    }
+  }
+  sending = false;
+}
+window.onbeforeunload = (e) => { if (sending) e.preventDefault(); };
+
+$('login').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = e.submitter || $('login').querySelector('button');
+  b.disabled = true; $('loginErr').textContent = '';
+  try {
+    const { token } = await api('/api/login', 'POST', { username: $('user').value, password: $('pass').value });
+    await api('/api/photos/session', 'POST', null, { Authorization: `Bearer ${token}` });
+    $('pass').value = '';
+    await refresh();
+  } catch (err) { $('loginErr').textContent = err.message; }
+  b.disabled = false;
+};
+$('out').onclick = async () => { try { await api('/api/photos/logout', 'POST'); showLogin(); } catch (e) { $('msg').textContent = e.message; } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) refresh(); });
+refresh();
+</script>
+</body>
+</html>
