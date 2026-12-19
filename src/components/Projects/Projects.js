@@ -6,6 +6,8 @@ import ProjectCards from "./ProjectCards";
 import axios from "axios";
 import DefaultProjectImage from "../../Assets/Default-Project Image.jpeg";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "react-router-dom";
+import "../Game/Game.css";
 
 function Projects() {
   const [projects, setProjects] = useState([]);
@@ -101,6 +103,19 @@ function Projects() {
               A selection of things I've built recently — pulled live from GitHub.
             </p>
           </div>
+
+          <section className="game-card mb-4">
+            <h2>Featured: NEON RIFT</h2>
+            <p className="game-copy">
+              A multiplayer arena shooter for up to ten players, written in plain JavaScript with no game engine. One
+              player's browser runs the match, a small Node.js server connects everyone over WebSockets, and the same
+              page is packaged as an Android app. I host all of it from a PC at home.
+            </p>
+            <p className="game-hint">
+              <Link to="/game">Open the game page</Link> or read{" "}
+              <Link to="/game/guides/how-it-was-built">how it was built</Link>.
+            </p>
+          </section>
 
           <div className="project-filters mb-4">
             <div className="d-flex justify-content-center mb-3">

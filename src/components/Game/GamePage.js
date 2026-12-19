@@ -12,7 +12,10 @@ import {
   FaSyncAlt,
   FaAndroid,
 } from "react-icons/fa";
+import { Link } from "react-router-dom";
 import Particle from "../Particle";
+import Trailer from "./Trailer";
+import { GUIDES } from "../../content/guides";
 import "./Game.css";
 
 const GAME_URL = (
@@ -263,6 +266,11 @@ function GamePage() {
           </p>
         </section>
 
+        <section id="trailer" className="game-card">
+          <h2>Trailer</h2>
+          <Trailer />
+        </section>
+
         <section id="lobbies" className="game-card">
           <div className="game-card-head">
             <h2>Open lobbies</h2>
@@ -345,6 +353,25 @@ function GamePage() {
           </Row>
         </section>
 
+        <section id="guides" className="game-card">
+          <h2>Guides</h2>
+          <p className="game-copy">
+            Four classes, ten weapons and five bosses take some learning. These pages explain how it all works, with
+            the numbers from the game itself.
+          </p>
+          <ul className="guide-index">
+            {GUIDES.map((g) => (
+              <li key={g.slug}>
+                <Link to={`/game/guides/${g.slug}`}>{g.title}</Link>
+                <p>{g.description}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="game-hint">
+            See what changed in each version in the <Link to="/game/patch-notes">patch notes</Link>.
+          </p>
+        </section>
+
         <section className="game-card">
           <h2>How it's built</h2>
           <p className="game-copy">
@@ -363,7 +390,7 @@ function GamePage() {
         </section>
 
         <p className="game-hint" style={{ textAlign: "center" }}>
-          <a href="/privacy" style={{ color: "inherit" }}>Privacy policy</a>
+          <Link to="/privacy" style={{ color: "inherit" }}>Privacy policy</Link>
         </p>
       </Container>
     </Container>

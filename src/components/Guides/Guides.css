@@ -1,0 +1,145 @@
+.guide-copy p,
+.guide-copy li {
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.guide-copy p {
+  max-width: 72ch;
+  margin-bottom: 0.9rem;
+}
+
+.guide-copy h2 {
+  font-size: 1.3rem;
+  margin: 2rem 0 0.8rem;
+}
+
+.guide-copy ul {
+  padding-left: 1.2rem;
+  max-width: 72ch;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.guide-table {
+  overflow-x: auto;
+  margin: 0.4rem 0 1rem;
+}
+
+.guide-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.guide-table th,
+.guide-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.6rem 0.8rem 0.6rem 0;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.guide-table th {
+  color: var(--text-primary);
+}
+
+.guide-table td:first-child {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.guide-index {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.guide-index li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.guide-index li:last-child {
+  border-bottom: 0;
+}
+
+.guide-index a {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.guide-index p {
+  color: var(--text-secondary);
+  margin: 0.3rem 0 0;
+  max-width: 72ch;
+}
+
+.guide-crumbs {
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+  color: var(--text-muted);
+}
+
+.guide-meta {
+  color: var(--text-muted) !important;
+  font-size: 0.9rem;
+}
+
+.guide-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-top: 2rem;
+}
+
+/* trailer: a still picture until it is clicked, so YouTube only loads when wanted */
+.trailer {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #05070d;
+}
+
+.trailer img,
+.trailer iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+.trailer-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1.4rem;
+  border-radius: var(--radius-pill);
+  background: rgba(5, 7, 13, 0.88);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.trailer:hover .trailer-play {
+  background: #05070d;
+}
+
+.guide-article {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+}

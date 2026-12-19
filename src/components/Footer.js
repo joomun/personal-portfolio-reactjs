@@ -5,12 +5,20 @@ import {
   AiFillInstagram,
 } from "react-icons/ai";
 import { FaLinkedinIn } from "react-icons/fa";
+import { Link } from "react-router-dom";
 
 function Footer() {
   let date = new Date();
   let year = date.getFullYear();
   return (
     <Container fluid className="footer">
+      <nav className="footer-links" aria-label="Footer">
+        <Link to="/about">About</Link>
+        <Link to="/game">NEON RIFT</Link>
+        <Link to="/game/guides">Game guides</Link>
+        <Link to="/contact">Contact</Link>
+        <Link to="/privacy">Privacy policy</Link>
+      </nav>
       <Row>
         <Col md="4" className="footer-copywright">
           <h3>Developed by Noor Joomun</h3>

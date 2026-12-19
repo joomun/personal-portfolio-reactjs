@@ -11,7 +11,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/$
 
 function ResumeNew() {
   const { theme } = useTheme();
-  const [width, setWidth] = useState(window.innerWidth);
+  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 1200 : window.innerWidth));
   const [numPages, setNumPages] = useState(null);
 
   useEffect(() => {

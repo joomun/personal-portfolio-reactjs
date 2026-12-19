@@ -3,6 +3,8 @@ import { Container } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import Particle from "../Particle";
 import Type from "./Type";
+import Trailer from "../Game/Trailer";
+import "../Game/Game.css";
 import "./Home.css";
 import { motion } from "framer-motion";
 import { FaGithub, FaLinkedin, FaEnvelope } from "react-icons/fa";
@@ -401,6 +403,22 @@ function Home() {
           </motion.div>
         </div>
 
+      </Container>
+      <Container className="game-inner">
+        <section className="game-card">
+          <h2>What I'm working on: NEON RIFT</h2>
+          <p className="game-copy" style={{ marginBottom: "1rem" }}>
+            NEON RIFT is an arena shooter I designed, built and host myself. Up to ten people can play together in the
+            browser or on Android, against waves of machines or against each other. There is nothing to install and no
+            account to make.
+          </p>
+          <Trailer />
+          <p className="game-copy">
+            <Link to="/game">See the game and open lobbies</Link>, read the{" "}
+            <Link to="/game/guides">guides</Link>, or find out{" "}
+            <Link to="/game/guides/how-it-was-built">how I built it</Link>.
+          </p>
+        </section>
       </Container>
     </section>
   );

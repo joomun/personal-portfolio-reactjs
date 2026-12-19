@@ -431,6 +431,9 @@ a:hover { color: var(--accent-strong); }
 [data-theme="light"] .footer { background: linear-gradient(160deg, rgba(245, 249, 253, 0.96), rgba(235, 243, 250, 0.96)); }
 .footer-copywright, .footer-body { text-align: center !important; }
 .footer h3 { color: var(--text-secondary) !important; font-family: var(--font-terminal); font-size: 0.88rem; margin: 0.55rem 0 !important; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.5rem; padding: 0.3rem 0 0.5rem; font-size: 0.95rem; }
+.footer-links a { padding: 0.35rem 0; color: var(--text-secondary); }
+.footer-links a:hover { color: var(--accent); }
 .footer-icons { list-style: none; margin: 0.5rem 0; padding: 0; }
 .social-icons { display: inline-flex !important; margin: 0 0.36rem; }
 .footer-social-link {

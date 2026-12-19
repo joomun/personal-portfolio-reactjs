@@ -424,3 +424,8 @@
   opacity: 0.6;
   font-weight: 400;
 }
+
+/* Bootstrap's default link blue is hard to read on the dark cards */
+.game-card a:not(.btn) {
+  color: var(--accent);
+}
