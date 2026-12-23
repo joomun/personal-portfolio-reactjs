@@ -59,6 +59,7 @@ flowchart LR
 | Admin backend | Home PC | https://api.noorpersonalspace.africa | 4000 |
 | Caddy | Home PC | both names above | 80, 443 |
 | Local LLM dashboard | Home PC | https://llm.noorpersonalspace.africa (admin login) | 3100 |
+| Local LLM runner and agent | Home PC | https://llm.noorpersonalspace.africa/studio/ (admin login + access key) | 3200 |
 
 Only ports 80 and 443 are open in the Windows firewall and forwarded by the router.
 Ports 4000 and 8080 are reachable only through Caddy.
@@ -217,7 +218,7 @@ new AAB.
 | `/api/admin/announcement` | GET, POST, DELETE | JWT |
 | `/api/admin/leaderboard` | GET | JWT |
 | `/api/admin/leaderboard/remove` | POST | JWT (remove or ban a player) |
-| `/api/admin/llm` | GET | JWT (read-only summary from the LLM dashboard) |
+| `/api/admin/llm` | GET | JWT (read-only summary from the LLM runner and the LLM dashboard) |
 | `/api/admin/logs/:name` | GET | JWT |
 
 ## 10. Files that never go in git

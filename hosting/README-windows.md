@@ -48,6 +48,16 @@ the `lms` command even though it runs as SYSTEM. Use `-LlmDir "<path>"` if the f
 - The dashboard does not start LM Studio itself. For models to be ready after a power cut, turn on
   LM Studio's own "start at login" option and Windows automatic sign-in.
 
+## Local LLM runner and agent
+
+The `local-llm-optmize-runner` repo runs models itself (port 3200) and has a coding agent with MCP.
+Start it with its `start.cmd`, or run its `autostart.ps1` once. It is not one of the SYSTEM tasks here on
+purpose, because its agent can run commands.
+
+- On this PC: http://localhost:3200. From anywhere: https://llm.noorpersonalspace.africa/studio/
+  (admin login, then the runner's own access key). From outside it can only chat and read.
+- After changing `Caddyfile`, restart Caddy from `/admin`.
+
 ## Day to day
 
 - **Play**: open https://game.noorpersonalspace.africa/?host and press HOST GAME.

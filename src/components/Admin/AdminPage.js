@@ -460,6 +460,67 @@ function Meter({ value }) {
   );
 }
 
+const RUNNER_STATUS = {
+  ready: ["ok", "Ready"],
+  starting: ["warn", "Loading"],
+  tuning: ["warn", "Tuning"],
+  stopped: ["warn", "No model loaded"],
+  error: ["bad", "Error"],
+};
+
+function RunnerInfo({ runner }) {
+  if (!runner) {
+    return (
+      <>
+        <h3>Runner</h3>
+        <div className="adm-row"><span>Status</span><Pill tone="bad">Offline</Pill></div>
+        <p className="adm-muted">Start it on the PC with start.cmd in local-llm-optmize-runner.</p>
+      </>
+    );
+  }
+  const [tone, text] = RUNNER_STATUS[runner.status] || ["warn", runner.status];
+  return (
+    <>
+      <h3>Runner</h3>
+      <div className="adm-row"><span>Status</span><Pill tone={tone}>{text}</Pill></div>
+      {runner.model && <div className="adm-row"><span>Model</span><code>{runner.model}</code></div>}
+      {runner.context && <div className="adm-row"><span>Context</span><b>{Math.round(runner.context / 1024)}k</b></div>}
+      {runner.tunedTps && <div className="adm-row"><span>Tuned speed</span><b>{Math.round(runner.tunedTps)} tok/s</b></div>}
+      {runner.spilled && <p className="adm-muted">Running well below its tuned speed. Other programs may be using the VRAM.</p>}
+      {runner.error && <p className="adm-muted">{runner.error}</p>}
+    </>
+  );
+}
+
+function RunnerToday({ today }) {
+  return (
+    <>
+      <h3>Runner today</h3>
+      {today && today.requests ? (
+        <>
+          <p className="adm-big">
+            {today.requests} <small>requests</small> · {today.genTps != null ? today.genTps : "—"} <small>tok/s</small>
+          </p>
+          <div className="adm-row"><span>Tokens generated</span><b>{today.genTokens.toLocaleString()}</b></div>
+          <div className="adm-row"><span>Prompt speed</span><b>{today.promptTps != null ? `${today.promptTps} tok/s` : "—"}</b></div>
+          <div className="adm-row"><span>Errors</span><Pill tone={today.errors ? "bad" : "ok"}>{today.errors}</Pill></div>
+          <ul className="adm-lobbies">
+            {today.models.slice(0, 6).map((m) => (
+              <li key={m.name}>
+                <code>{m.name}</code>
+                <small>{m.tasks} req</small>
+                <span>{m.genTps != null ? `${m.genTps} tok/s` : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="adm-muted">No requests yet today.</p>
+      )}
+    </>
+  );
+}
+
 function LocalLLM({ token, onAuthError }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -486,7 +547,10 @@ function LocalLLM({ token, onAuthError }) {
   const head = (
     <div className="adm-section-head">
       <h2><FaBrain /> Local LLM</h2>
-      <a className="adm-btn adm-btn--primary" href={LLM_URL} target="_blank" rel="noopener noreferrer">
+      <a className="adm-btn adm-btn--primary" href={`${LLM_URL}/studio/`} target="_blank" rel="noopener noreferrer">
+        <FaExternalLinkAlt /> Open runner and agent
+      </a>
+      <a className="adm-btn" href={LLM_URL} target="_blank" rel="noopener noreferrer">
         <FaExternalLinkAlt /> Open full dashboard
       </a>
     </div>
@@ -501,9 +565,12 @@ function LocalLLM({ token, onAuthError }) {
     );
   }
 
-  const { lms, logs, models, system: sys, usage, embedding } = data;
-  const gpu = sys && sys.gpu;
-  const ram = sys && sys.ram;
+  const { runner, lms, logs, models, system: sys, usage, embedding } = data;
+  // The runner gives the same readings when the older dashboard is off.
+  const g = runner && runner.gpu;
+  const m = runner && runner.ram;
+  const gpu = (sys && sys.gpu) || (g && { name: g.name, utilPct: g.util, memUsedMb: g.usedMb, memTotalMb: g.totalMb, tempC: g.tempC, powerW: g.powerW });
+  const ram = (sys && sys.ram) || (m && { usedMb: m.totalMb - m.freeMb, totalMb: m.totalMb, pct: (100 * (m.totalMb - m.freeMb)) / m.totalMb });
   const vram = gpu && gpu.memTotalMb ? (100 * gpu.memUsedMb) / gpu.memTotalMb : null;
 
   return (
@@ -511,6 +578,7 @@ function LocalLLM({ token, onAuthError }) {
       {head}
       <div className="adm-llm-grid">
         <div>
+          <RunnerInfo runner={runner} />
           <h3>LM Studio</h3>
           <div className="adm-row">
             <span>Model API</span>
@@ -579,7 +647,8 @@ function LocalLLM({ token, onAuthError }) {
         </div>
 
         <div>
-          <h3>Today</h3>
+          <RunnerToday today={runner && runner.today} />
+          <h3>LM Studio today</h3>
           {usage && usage.requests ? (
             <>
               <p className="adm-big">

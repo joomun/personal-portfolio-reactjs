@@ -15,6 +15,7 @@ const SERVICES = ['Backend', 'NeonRift', 'Caddy', 'DuckDNS', 'LLM'];
 const DOMAINS = ['api.noorpersonalspace.africa', 'game.noorpersonalspace.africa', 'llm.noorpersonalspace.africa'];
 const DUCKDNS_HOST = 'noorpersonalspace.duckdns.org';
 const GAME_PORT = 8080;
+const RUNNER_PORT = 3200; // local-llm-optmize-runner
 
 // Local LLM dashboard (analysis-of-local-llm). Its port is PORT in hosting/llm.env (default 3100).
 function llmPort() {
@@ -254,24 +255,26 @@ function registerAdminRoutes(app, { authRequired, log, getPublicIp }) {
     return res.json(r.data);
   });
 
-  // Local LLM: read-only summary from the LLM dashboard on this PC (its control actions stay local-only).
+  // Local LLM: read-only summary from the runner and the LLM dashboard on this PC (control actions stay local-only).
   app.get('/api/admin/llm', authRequired, async (req, res) => {
     const port = llmPort();
     const d = new Date();
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const [setup, sys, perf] = await Promise.all([
+    const [setup, sys, perf, runner] = await Promise.all([
       getJson('/api/setup-status', port, 8000),
       getJson('/api/system', port, 8000),
       getJson(`/api/performance-data?date=${today}`, port, 10000),
+      getJson('/api/summary', RUNNER_PORT, 5000),
     ]);
-    if (!setup && !sys && !perf) {
-      return res.json({ ok: false, port, message: `The LLM dashboard is not answering on port ${port}. Start the LLM service.` });
+    if (!setup && !sys && !perf && !runner) {
+      return res.json({ ok: false, port, message: `Neither the runner (port ${RUNNER_PORT}) nor the LLM dashboard (port ${port}) is answering.` });
     }
     const health = (perf && perf.health) || {};
     return res.json({
       ok: true,
       port,
       today,
+      runner,
       lms: setup ? setup.lms : null,
       logs: setup ? setup.logs : null,
       models: setup ? {

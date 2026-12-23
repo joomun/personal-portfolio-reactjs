@@ -19,7 +19,15 @@ llm.noorpersonalspace.africa {
 	basic_auth {
 		{$APP_USER} {$APP_PASSWORD_HASH}
 	}
-	reverse_proxy 127.0.0.1:3100
+	# Local LLM runner and agent (local-llm-optmize-runner repo). It asks for its own access key as well,
+	# and only allows chatting and reading from outside this PC.
+	redir /studio /studio/
+	handle_path /studio/* {
+		reverse_proxy 127.0.0.1:3200
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3100
+	}
 }
 
 # Remote desktop (remote-windows-desktop repo). It has its own sign-in: password plus a 6-digit code.
