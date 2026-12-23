@@ -1,0 +1,23 @@
+# Caddy gets and renews free HTTPS certificates for these names automatically,
+# and passes WebSocket traffic through with no extra settings.
+
+api.noorpersonalspace.africa {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:4000
+}
+
+game.noorpersonalspace.africa {
+	# Compress the game page and JSON (the ~550 KB game file goes out as ~160 KB).
+	# WebSocket traffic is not affected: it has its own per-message compression.
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Local LLM dashboard, behind the same username and password as /admin.
+# APP_USER and APP_PASSWORD_HASH come from backend\.env (the Caddy task loads it, see setup-windows.ps1).
+llm.noorpersonalspace.africa {
+	basic_auth {
+		{$APP_USER} {$APP_PASSWORD_HASH}
+	}
+	reverse_proxy 127.0.0.1:3100
+}

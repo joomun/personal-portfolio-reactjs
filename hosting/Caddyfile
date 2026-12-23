@@ -2,10 +2,14 @@
 # and passes WebSocket traffic through with no extra settings.
 
 api.noorpersonalspace.africa {
+	encode zstd gzip
 	reverse_proxy 127.0.0.1:4000
 }
 
 game.noorpersonalspace.africa {
+	# Compress the game page and JSON (the ~550 KB game file goes out as ~160 KB).
+	# WebSocket traffic is not affected: it has its own per-message compression.
+	encode zstd gzip
 	reverse_proxy 127.0.0.1:8080
 }
 
@@ -16,4 +20,9 @@ llm.noorpersonalspace.africa {
 		{$APP_USER} {$APP_PASSWORD_HASH}
 	}
 	reverse_proxy 127.0.0.1:3100
+}
+
+# Remote desktop (remote-windows-desktop repo). It has its own sign-in: password plus a 6-digit code.
+desk.noorpersonalspace.africa {
+	reverse_proxy 127.0.0.1:4200
 }

@@ -151,14 +151,18 @@ function lbSubmitSolo(b, ip) {
     if (!old || score > old.value) board[b.dev] = entry; else old.name = name;
     if (Object.keys(board).length > LB_MAX) for (const e of lbSorted(board).slice(LB_MAX)) delete board[e.dev];
     lbDirty = true;
-    const i = lbSorted(board).findIndex(e => e.dev === b.dev);
-    return { status: 200, body: { ok: true, score, ranks: { daily: i + 1 } } };
+    const dl = lbSorted(board), i = dl.findIndex(e => e.dev === b.dev);
+    // compare this run (not your best) with the player above it
+    const above = dl.filter(e => e.value > score && e.dev !== b.dev).pop();
+    return { status: 200, body: { ok: true, score, ranks: { daily: i + 1 }, next: { daily: above ? { rank: dl.indexOf(above) + 1, name: above.name, value: above.value } : null } } };
   }
   lbPut('wave', Object.assign({}, base, { value: wave }), false);
   lbPut('score', Object.assign({}, base, { value: score }), false);
   const ranks = {};
   for (const bd of ['wave', 'score']) ranks[bd] = { all: lbRank(bd, 'all', b.dev), week: lbRank(bd, 'weekly', b.dev) };
-  return { status: 200, body: { ok: true, score, ranks } };
+  // the player just above THIS run on the weekly boards (even if your best is already higher)
+  const nextOf = (bd, v) => { const l = lbSorted(lb.weekly[bd]), a = l.filter(e => e.value > v && e.dev !== b.dev).pop(); return a ? { rank: l.indexOf(a) + 1, name: a.name, value: a.value } : null; };
+  return { status: 200, body: { ok: true, score, ranks, next: { score: nextOf('score', score), wave: nextOf('wave', wave) } } };
 }
 // Multiplayer: the host's end-of-match summary passes through this server. Only real, connected players
 // count (no bots), each match once, and only matches with at least 2 people.
@@ -397,7 +401,8 @@ const beaconSeen = new Map(); // ip -> last beacon time, to ignore spam
 
 server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'];
-  if (!key || (req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
+  const tag = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '?').split(',')[0].trim() + ' http/' + req.httpVersion;
+  if (!key || (req.headers.upgrade || '').toLowerCase() !== 'websocket') { netLog('REJECTED upgrade from ' + tag + ' (key ' + (key ? 'ok' : 'missing') + ', upgrade "' + (req.headers.upgrade || '') + '")'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   // Compression (permessage-deflate): browsers offer it; game snapshots are JSON and shrink 3-5x,
   // which matters because every snapshot is copied to every player and home upload speed is the limit.
@@ -406,16 +411,17 @@ server.on('upgrade', (req, socket) => {
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n' +
     (deflate ? 'Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover\r\n' : '') + '\r\n');
   socket.setNoDelay(true);
-  const c = { id: nextId++, socket, buf: Buffer.alloc(0), frag: [], fragZ: false, role: null, name: '', room: null, alive: true, deflate };
+  const c = { id: nextId++, socket, buf: Buffer.alloc(0), frag: [], fragZ: false, role: null, name: '', room: null, alive: true, deflate, tag, born: Date.now(), why: '' };
+  netLog('open #' + c.id + ' ' + tag + (deflate ? ' deflate' : ''));
   if (deflate) {
     // Browsers keep their compression context between messages, so inflate with one stream per client, in order.
     c.inf = zlib.createInflateRaw(); c.infOut = []; c.inQ = Promise.resolve();
-    c.inf.on('data', d => c.infOut.push(d)); c.inf.on('error', () => drop(c));
+    c.inf.on('data', d => c.infOut.push(d)); c.inf.on('error', e => { c.why = c.why || 'inflate error: ' + e.message; drop(c); });
   }
   clients.set(c.id, c);
   socket.on('data', d => { c.buf = c.buf.length ? Buffer.concat([c.buf, d]) : d; parseFrames(c); });
-  socket.on('close', () => drop(c));
-  socket.on('error', () => drop(c));
+  socket.on('close', () => { c.why = c.why || 'socket closed'; drop(c); });
+  socket.on('error', e => { c.why = c.why || 'socket error: ' + e.code; drop(c); });
 });
 
 function parseFrames(c) {
@@ -424,14 +430,14 @@ function parseFrames(c) {
     let len = b1 & 0x7f, off = 2;
     if (len === 126) { if (c.buf.length < 4) return; len = c.buf.readUInt16BE(2); off = 4; }
     else if (len === 127) { if (c.buf.length < 10) return; const hi = c.buf.readUInt32BE(2); len = hi * 4294967296 + c.buf.readUInt32BE(6); off = 10; }
-    if (len > MAX_FRAME) { c.socket.destroy(); return; }
+    if (len > MAX_FRAME) { c.why = 'frame too big'; c.socket.destroy(); return; }
     const need = off + (masked ? 4 : 0) + len;
     if (c.buf.length < need) return;
     let payload = c.buf.subarray(off + (masked ? 4 : 0), need);
     if (masked) { const m = c.buf.subarray(off, off + 4), out = Buffer.allocUnsafe(len); for (let i = 0; i < len; i++) out[i] = payload[i] ^ m[i & 3]; payload = out; }
     else payload = Buffer.from(payload);
     c.buf = c.buf.subarray(need);
-    if (op === 0x8) { sendFrame(c, 0x8, Buffer.alloc(0)); c.socket.end(); return; }
+    if (op === 0x8) { c.why = c.why || 'client closed (code ' + (payload.length >= 2 ? payload.readUInt16BE(0) : 'none') + ')'; sendFrame(c, 0x8, Buffer.alloc(0)); c.socket.end(); return; }
     if (op === 0x9) { sendFrame(c, 0xA, payload); continue; }
     if (op === 0xA) continue;
     if (op === 0x1 || op === 0x2 || op === 0x0) {
@@ -540,8 +546,11 @@ function onMessage(c, text) {
     for (const id of r.members) { if (id === c.id) continue; const x = clients.get(id); if (x && x.role === 'client') sendMsg(x, out); }
   }
 }
+// Connection diary in NeonRift.log.out, with times, to find out why players get disconnected.
+function netLog(s) { console.log('  ' + new Date().toISOString().slice(5, 19).replace('T', ' ') + ' ' + s); }
 function drop(c) {
   if (!c.alive) return; c.alive = false;
+  netLog('close #' + c.id + ' ' + (c.name || '?') + (c.role ? ' (' + c.role + ')' : '') + ' after ' + Math.round((Date.now() - c.born) / 1000) + 's: ' + (c.why || 'dropped'));
   clients.delete(c.id);
   const r = roomOf(c);
   if (r) {

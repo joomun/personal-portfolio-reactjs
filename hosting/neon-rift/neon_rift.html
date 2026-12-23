@@ -130,6 +130,14 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#fff;borde
 .go-stat b{font-size:clamp(22px,3vw,30px);font-weight:800;color:#fff;text-shadow:0 0 12px rgba(0,240,255,.5)}
 .ad-row{display:none;margin-top:14px}.ad-row.show{display:flex}.btn.ad-gold{border-color:rgba(255,200,61,.7);background:linear-gradient(90deg,rgba(255,200,61,.22),rgba(255,138,31,.14));color:#fff4d6}.btn.ad-gold small,.btn.ad-alt small{display:block;font-size:9px;letter-spacing:.3em;opacity:.75;margin-top:3px}.btn.ad-alt{border-color:rgba(255,200,61,.35)}
 @media (max-height:520px){#scrOver .go-title{font-size:clamp(30px,7vh,48px)}#scrOver .subtitle{display:none}#scrOver .go-stats{margin:10px 0 4px;gap:8px}#scrOver .go-stat{padding:6px 8px}#scrOver .go-stat small{margin-bottom:2px}#scrOver .go-stat b{font-size:20px}#scrOver .go-record{height:16px;font-size:11px}#scrOver .ad-row{margin-top:6px}#scrOver .btn-row{margin-top:6px;gap:8px}#scrOver .btn{margin:0;padding:8px 16px}.btn.ad-gold small,.btn.ad-alt small{font-size:8px;margin-top:1px}}
+.mp-busy{display:none;position:absolute;inset:0;z-index:7;background:rgba(2,3,8,.78);align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.mp-busy.show{display:flex}
+.mp-busy .spin{width:54px;height:54px;border-radius:50%;border:3px solid rgba(0,240,255,.15);border-top-color:#00f0ff;border-right-color:#ff2bd6;animation:mpspin .8s linear infinite;box-shadow:0 0 18px rgba(0,240,255,.25)}
+.mp-busy b{font-family:var(--mono);letter-spacing:.3em;font-size:14px;color:#00f0ff;text-shadow:0 0 10px rgba(0,240,255,.5)}
+.mp-busy small{font-family:var(--mono);letter-spacing:.18em;font-size:11px;color:#9fb3d9}
+@keyframes mpspin{to{transform:rotate(360deg)}}
+.go-goal{min-height:16px;font-family:var(--mono);letter-spacing:.18em;font-size:12px;color:#5dffa8;margin-top:4px;text-shadow:0 0 10px rgba(93,255,168,.5)}
+.go-goal.hot{color:#ff9a5c;text-shadow:0 0 10px rgba(255,154,92,.6);animation:pulse 1.2s infinite}
 .go-loot{min-height:16px;font-family:var(--mono);letter-spacing:.2em;font-size:11px;color:var(--gold);margin-top:3px}
 .menu-meta{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px;font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:#cfe0ff}
 .menu-meta b{color:var(--gold)}.menu-meta .rk{color:#00f0ff}
@@ -508,6 +516,22 @@ body.touch .menu-foot.touch-only{display:block}
   .ts-hint{bottom:2px}
   .lobby-col{width:min(410px,47vw)}
 }
+@media (max-height:820px){#scrSettings .set-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;row-gap:6px;width:min(920px,94vw);min-width:0}#scrSettings .set-grid h3{grid-column:1/-1;margin:6px 0 2px}}
+@media (max-height:520px){
+  /* phones in landscape: menus fit the screen instead of scrolling */
+  #scrClass .ccard .cbars{display:none}
+  #scrClass .ccard .cab{font-size:0;line-height:1.1;padding-left:6px}
+  #scrClass .ccard .cab b{font-size:9px;display:inline}
+  #scrClass .ccard canvas.portrait{height:46px}
+  #scrClass .ccard{gap:4px;padding:8px 8px 6px}
+  #scrClass .bpick{margin-top:6px}
+  #scrClass .menu-row{margin-top:6px!important;gap:6px}
+  #scrClass .btn-row{position:static;background:none;padding:0;margin-top:6px}
+  .how-grid{grid-template-columns:1fr 1fr;gap:12px}
+  .how-p{font-size:11px;line-height:1.4;margin-bottom:4px}
+  #scrMP .mp-bonus{display:none}
+  .mp-tips{font-size:10.5px;line-height:1.5;padding:8px 12px;margin-top:6px}
+}
 @media (max-width:560px){
   .ccards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .ccard{padding:10px}
@@ -677,7 +701,7 @@ body.touch .menu-foot.touch-only{display:block}
       <button class="btn" id="btnShop">ARMORY <span class="newtag">NEW</span></button>
       <button class="btn" id="btnHow">HOW TO PLAY</button>
       <button class="btn" id="btnBuilds">BUILDS</button>
-      <button class="btn" id="btnNotes">PATCH NOTES <span class="newtag">v3.0</span></button>
+      <button class="btn" id="btnNotes">PATCH NOTES <span class="newtag">v3.3</span></button>
       <button class="btn" id="btnSettings">SETTINGS</button>
     </div>
     <div class="menu-row">
@@ -914,6 +938,7 @@ body.touch .menu-foot.touch-only{display:block}
       <button class="btn" id="btnMPBack">BACK</button>
     </div>
   </div>
+  <div class="mp-busy" id="mpBusy"><div class="spin"></div><b id="mpBusyT">CONNECTING TO THE RIFT</b><small id="mpBusyS">OPENING YOUR LOBBY…</small><button class="chip-btn" id="mpBusyCancel">CANCEL</button></div>
 </section>
 
 <section class="screen dim" id="scrLobby">
@@ -976,6 +1001,7 @@ body.touch .menu-foot.touch-only{display:block}
     <div class="go-record" id="goRecord"></div>
     <div class="go-rank" id="goRank"></div>
     <div class="go-loot" id="goLoot"></div>
+    <div class="go-goal" id="goGoal"></div>
     <div class="btn-row ad-row" id="goAdRow">
       <button class="btn ad-gold" id="btnOverRevive">&#9654; REVIVE<small>WATCH A SHORT AD · ONCE PER RUN</small></button>
       <button class="btn ad-alt" id="btnOverBoost">&#9654; HEAD START<small>AD · RESTART WITH A FREE AUGMENT</small></button>
@@ -1372,7 +1398,7 @@ const UPGRADES = [
   { id: 'scav', name: 'Scavenger Protocol', desc: 'Enemies drop power-ups 50% more often and your power-ups last 30% longer.', r: 'rare', icon: 'magnet', max: 3, apply: (p, S) => { S.scav += 0.5; S.pwDur += 0.3; } },
   { id: 'overdrive', name: 'Rift Overdrive', desc: 'Damage x1.35 and fire rate x1.25', r: 'legendary', icon: 'overdrive', max: 3, apply: (p, S) => { S.dmgMul *= 1.35; S.rateMul *= 1.25; } },
   { id: 'chain', name: 'Arc Conductor', desc: 'Hits can arc lightning to nearby enemies', r: 'legendary', icon: 'chain', max: 3, apply: (p, S) => { S.chain += 1; } },
-  { id: 'phoenix', name: 'Phoenix Protocol', desc: 'When destroyed, revive once at 60% HP', r: 'legendary', icon: 'phoenix', max: 99, cond: (p, S) => S.revive === 0, apply: (p, S) => { S.revive = 1; } },
+  { id: 'phoenix', name: 'Phoenix Protocol', desc: 'When destroyed, revive once at 60% HP', r: 'legendary', icon: 'phoenix', max: 3, cond: (p, S) => S.revive === 0, apply: (p, S) => { S.revive = 1; } },
   { id: 'singularity', name: 'Singularity Lens', desc: 'XP magnet radius x2, XP gain +30%', r: 'legendary', icon: 'singularity', max: 2, apply: (p, S) => { S.magnet *= 2; S.xpMul += 0.3; } },
   // ----- role-exclusive items -----
   { id: 'a_hollow', role: 'assault', name: 'Hollow Points', desc: 'ASSAULT ITEM — crit chance +10%, crit damage +30%.', r: 'rare', icon: 'crit', max: 3, apply: (p, S) => { S.critChance += 0.1; S.critMul += 0.3; } },
@@ -1623,7 +1649,7 @@ function resetRun(mode, map, diff, roster, myId) {
   Object.assign(G, { inRun: true, gpause: false, byHost: false, pressure: 1, prWant: 1, prTier: 0, prIdx: 1, prT: 0, mode, map, diff, time: 0, runTime: 0, wave: 0, waveState: 'intro', waveT: 2.4, waveTotal: 0, spawned: 0, killedWave: 0,
     spawnT: 0, isBoss: false, bossCount: 0, bossesDefeated: 0, kills: 0, boss: null, bossSpawnT: 0, addsBudget: 0,
     trauma: 0, flash: 0, flashColor: '#ffffff', hurtFlash: 0, warnT: 0, timeScale: 1, slowT: 0, deathT: 0, xpChain: 0, xpChainT: 0, orbCount: 0, alive: 0,
-    goAnim: 0, bossGhost: 1, scheduled: [], ambientT: 0, record: false, matchT: mode === 'pvp' ? PVP_TIME : mode === 'mix' ? MIX_TIME : 0, shardT: 1, ended: false, remainTxt: '', adRevived: false, adRevives: 0, rerollUsed: false, loot: null, lootPts: 0, luckyUntil: 0, catchUp: 0, squadSolo: false, daily: null });
+    goAnim: 0, bossGhost: 1, scheduled: [], ambientT: 0, record: false, matchT: mode === 'pvp' ? PVP_TIME : mode === 'mix' ? MIX_TIME : 0, shardT: 1, ended: false, remainTxt: '', adRevived: false, adRevives: 0, rerollUsed: false, loot: null, lootPts: 0, prPeak: 1, dpsPeak: 0, dpsEma: 0, rawPrev: 0, streakDone: false, prevBest: null, reviveUntil: 0, lbNext: null, lbScore: null, goalShort: '', luckyUntil: 0, catchUp: 0, squadSolo: false, daily: null });
   G.fp = fp; G.baseMap = map; G.sector = 1; G.warpT = 0;
   G.themeIdx = (mode === 'pvp') ? MAP_ORDER.indexOf(map) % THEMES.length : 0;
   G.needMul = mode === 'coop' ? 1 + 0.25 * (Math.min(roster.length, 4) - 1) + 0.1 * Math.max(0, roster.length - 4) : 1;   // shared XP is generous, so co-op levels cost a bit more
@@ -1845,6 +1871,8 @@ let shielderCount = 0;
 const squadMul = () => squadScale(0.55);
 function prepareWave(n) {
   G.wave = n; G.isBoss = n % 5 === 0; G.waveState = 'intro';
+  if (n === 3 && mobsOn() && MAP_AFFIX[G.map]) { const A = AFFIX[MAP_AFFIX[G.map]]; setTimeout(() => ev(['t', 'ARENA TRAIT — ' + A.name + ': ' + A.desc + ' · +50% XP', A.color]), 3600); }
+  if (n > 5 && n % 5 === 1) announceTraits();
   const heavy = !G.isBoss && n % 5 === 4;
   if (G.isBoss) { G.waveT = 3.4; G.warnT = 3.4; ev(['b', '!! WARNING !!', 'RIFT BREACH', 'WAVE ' + n + ' — MASSIVE SIGNATURE DETECTED', C.red, 3.4]); ev(['s', 'warn']); }
   else if (heavy) { G.waveT = 2.6; G.warnT = 2.6; ev(['b', 'WARNING', 'WAVE ' + n, 'HEAVY UNITS INBOUND', C.org, 2.6]); ev(['s', 'warn']); }
@@ -1904,7 +1932,8 @@ function spawnEnemy(type, x, y, counted) {
     dmg: T.dmg * dmMul * (elite ? 1.3 : 1), xp: Math.ceil(T.xp * (1 + (w - 1) * 0.05) * (elite ? 4 : 1)), color: T.color, hitFlash: 0, squash: 0, spawnT: 0.7, dying: 0, t: 0,
     dirT: rand(0.5, 1.5), side: Math.random() < 0.5 ? -1 : 1, jit: 0, shootT: rand(1.4, 2.6), charge: 0, recoil: 0, ang: Math.atan2(tgt.y - y, tgt.x - x), elite, knockRes: T.knockRes,
     turn: T.turn, seed: Math.random() * 10, counted, stuckT: 0, stuckDir: 1, fuse: 0, slowT: 0, slowMul: 1, shieldedT: 0, exploded: false });
-  e.maxHp = e.hp;
+  e.maxHp = e.hp; rollAffix(e); rollTerrain(e);
+  return e;
 }
 function spawnGroup() {
   const type = pickType(G.wave), remaining = G.waveTotal - G.spawned;
@@ -2321,7 +2350,7 @@ function tickPlayer(p, dt) {
     }
     if (G.domes.length && inDome(p)) { p.shield = Math.min(p.maxShield, p.shield + 30 * dt); p.hp = Math.min(p.maxHp, p.hp + 6 * dt); }
     if (p.shieldTimer > 0) p.shieldTimer -= dt;
-    else if (p.shield < p.maxShield) p.shield = Math.min(p.maxShield, p.shield + p.S.shieldRegen * dt);
+    else if (p.shield < p.maxShield) p.shield = Math.min(p.maxShield, p.shield + Math.min(p.S.shieldRegen, Math.max(15, p.maxShield * 0.45)) * dt);
     if (p.burstQ > 0) { p.burstT -= dt; if (p.burstT <= 0) { p.burstQ--; p.burstT = 0.06; carbineShot(p, WEAPONS.carbine.dmg * p.S.dmgMul * lvlPlayerDmg(p) * 1.15 * (p.pw.power > 0 ? 1.5 : 1) * (p.odT > 0 ? 1.25 : 1) * (p.buffT > 0 ? 1.3 : 1)); } }
     p.fireT -= dt;
     if (p.input.fire && p.fireT <= 0) { fire(p); if (p.fireT < 0) p.fireT = 0; }
@@ -2357,7 +2386,8 @@ function spawnBullet(owner, x, y, ang, speed, dmg, life, r, color, pierce, knock
 function fire(p) {
   const w = p.weapon, d = WEAPONS[w], S = p.S, a = p.aim, ca = Math.cos(a), sa = Math.sin(a);
   const od = p.odT > 0;
-  p.fireT += 1 / (d.rate * S.rateMul * (od ? 2 : 1) * (p.pw.rapid > 0 ? 1.6 : 1));
+  // v3.3: the stacked fire-rate bonus is capped (x4 for guns, x2.2 for the Missile Pod)
+  p.fireT += 1 / (d.rate * Math.min(w === 'missile' ? 2.2 : 4, S.rateMul * (od ? 2 : 1) * (p.pw.rapid > 0 ? 1.6 : 1)));
   const mx = p.x + ca * 26, my = p.y + sa * 26, dm = d.dmg * S.dmgMul * lvlPlayerDmg(p) * (od ? 1.25 : 1) * (p.buffT > 0 ? 1.3 : 1) * (w === classWeapons(p)[0] ? 1.15 : 1) * (p.pw.power > 0 ? 1.5 : 1) * (G.domes.length && inDome(p) ? 1.2 : 1);
   if (inWall(mx, my, 2) && !d.melee) { ev(['fire', p.id, w, p.x + ca * 14, p.y + sa * 14, a]); return; }
   if (w === 'rifle') {
@@ -2393,10 +2423,10 @@ function fire(p) {
     const n = 1 + S.extra;
     for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2; fireRail(p, mx - sa * o * 10, my + ca * o * 10, a + o * 0.035, dm, S, d); }
   } else {
-    const n = 1 + S.extra;
+    const n = 1 + Math.floor(S.extra / 2);   // v3.3: multishot adds a missile every 2 stacks
     for (let i = 0; i < n; i++) {
-      const o = i - (n - 1) / 2, b = spawnBullet(p, mx, my, a + o * 0.35 + rand(-0.08, 0.08), d.speed * S.projSpeedMul, dm, d.life * S.rangeMul, 6, d.color, 0, d.knock);
-      b.type = 2; b.blast = 90 * (1 + 0.15 * S.pierce); b.tgt = null; b.rt = 0;
+      const o = i - (n - 1) / 2, b = spawnBullet(p, mx, my, a + o * 0.18 + rand(-0.04, 0.04), d.speed * S.projSpeedMul, dm, d.life * S.rangeMul, 6, d.color, 0, d.knock);
+      b.type = 2; b.blast = 90 * (1 + 0.12 * Math.min(5, S.pierce)); b.tgt = null; b.rt = 0.2; b.aimA = a;   // flies straight first, then locks on only where you aimed
     }
   }
   ev(['fire', p.id, w, mx, my, a]);
@@ -2557,6 +2587,8 @@ function damageEnemy(e, dmg, crit, kx, ky, owner) {
   if (!e.active || e.dying > 0 || e.spawnT > 0) return;
   if (e.shieldedT > 0 && e.type !== 'shielder') { dmg *= 0.5; if (Math.random() < 0.3) ringFx(e.x, e.y, e.r + 8, '#5aa0ff', 0.2, 2); }
   if (owner && evtIs('overcharge')) dmg *= 1.5;
+  if (e.tAff) { if (!terrainHit(e)) return; if (e.tAff === 3 && e.cloak > 0) dmg *= 0.3; }
+  if (e.armor > 0) { dmg = affixArmor(e, dmg); if (dmg <= 0) { e.hitFlash = 0.1; return; } }
   if (owner) { owner.dmgDone = (owner.dmgDone || 0) + Math.min(dmg, Math.max(0, e.hp)); owner.rawDmg = (owner.rawDmg || 0) + dmg; }
   e.hp -= dmg; e.hitFlash = 0.1; e.squash = 1;
   e.kx += kx * e.knockRes; e.ky += ky * e.knockRes;
@@ -2565,6 +2597,7 @@ function damageEnemy(e, dmg, crit, kx, ky, owner) {
 }
 function killEnemy(e, purge, owner) {
   e.dying = 0.22; G.kills++; if (e.counted) G.killedWave++;
+  if (e.aff === 4 && !purge) affixDeath(e);
   const big = e.type === 'tank' || e.elite;
   ev(['k', e.x, e.y, e.color, big, e.r]);
   if (owner && !purge) {
@@ -2645,16 +2678,18 @@ function updateBullets(dt) {
     }
     if (b.type === 2) {
       b.rt -= dt;
-      if (b.rt <= 0 || !missileTargetValid(b.tgt, o)) {
-        b.rt = 0.15; let best = null, bd = 600 * 600;
-        for (const e of query(b.x, b.y, 600)) { if (e.dying > 0) continue; const dd = d2(e.x, e.y, b.x, b.y); if (dd < bd) { bd = dd; best = e; } }
-        if (G.boss && G.boss.alpha > 0.5) { const dd = d2(G.boss.x, G.boss.y, b.x, b.y); if (dd < bd) { bd = dd; best = G.boss; } }
+      if (b.rt <= 0 && !missileTargetValid(b.tgt, o)) {
+        // v3.3: only lock onto targets inside a 30-degree cone around where the missile was aimed
+        b.rt = 0.15; let best = null, bd = 520 * 520;
+        const inCone = (x, y) => { let df = Math.atan2(y - b.y, x - b.x) - (b.aimA !== undefined ? b.aimA : Math.atan2(b.vy, b.vx)); while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU; return Math.abs(df) < 0.52; };
+        for (const e of query(b.x, b.y, 520)) { if (e.dying > 0 || !inCone(e.x, e.y)) continue; const dd = d2(e.x, e.y, b.x, b.y); if (dd < bd) { bd = dd; best = e; } }
+        if (G.boss && G.boss.alpha > 0.5 && inCone(G.boss.x, G.boss.y)) { const dd = d2(G.boss.x, G.boss.y, b.x, b.y); if (dd < bd * 1.5) { bd = dd; best = G.boss; } }
         if (pvpOn()) for (const q of players) if (q !== o && isAlive(q)) { const dd = d2(q.x, q.y, b.x, b.y); if (dd < bd) { bd = dd; best = q; } }
         b.tgt = best;
       }
       const sp = Math.min(780 * (S ? S.projSpeedMul : 1), Math.hypot(b.vx, b.vy) + 900 * dt);
       let ang = Math.atan2(b.vy, b.vx);
-      if (missileTargetValid(b.tgt, o)) { let df = Math.atan2(b.tgt.y - b.y, b.tgt.x - b.x) - ang; while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU; ang += clamp(df, -5 * dt, 5 * dt); }
+      if (missileTargetValid(b.tgt, o)) { let df = Math.atan2(b.tgt.y - b.y, b.tgt.x - b.x) - ang; while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU; ang += clamp(df, -3.2 * dt, 3.2 * dt); }
       b.vx = Math.cos(ang) * sp; b.vy = Math.sin(ang) * sp; b.x += b.vx * dt; b.y += b.vy * dt;
       if (Math.random() < 0.8 * Q) part(b.x - Math.cos(ang) * 8, b.y - Math.sin(ang) * 8, -b.vx * 0.15 + rand(-30, 30), -b.vy * 0.15 + rand(-30, 30), 0.35, 2.2, Math.random() < 0.5 ? '#ffb35a' : '#ff5a36', 1, 3);
       let boom = b.life <= 0 || Math.abs(b.x) > ARENA || Math.abs(b.y) > ARENA || inWall(b.x, b.y, 0);
@@ -2798,6 +2833,8 @@ function updateEnemies(dt) {
     if (e.recoil > 0) e.recoil = Math.max(0, e.recoil - dt * 4);
     const T = tauntTarget(e.x, e.y, 480) || nearestAlive(e.x, e.y);
     const px = T ? T.x : 0, py = T ? T.y : 0;
+    if (e.aff) affixTick(e, dt, px, py);
+    if (e.tAff) terrainTick(e, dt);
     const dx = px - e.x, dy = py - e.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d;
     let tx = nx, ty = ny, spd = e.speed;
     if (!T) { tx = -nx; ty = -ny; spd *= 0.3; }
@@ -2900,7 +2937,8 @@ function spawnBoss(kind) {
   const anchor = nearestAlive(0, 0) || P, a = Math.random() * TAU;
   const o = { x: clamp(anchor.x + Math.cos(a) * 430, -ARENA + 150, ARENA - 150), y: clamp(anchor.y + Math.sin(a) * 430, -ARENA + 150, ARENA - 150) };
   const scale = (1 + G.bossCount * 0.6) * DIFF().boss * squadScale(0.65) * COOPX().boss * lvlEnemyHp() * Math.pow(prHp(), 0.85);
-  const BI = BOSSES[kind], hp = BI.hp * scale;
+  // v3.3: never less than ~(25s + 4s per boss, max 60s) of the squad's recent peak damage per second
+  const BI = BOSSES[kind], fightS = Math.min(60, 25 + 4 * G.bossCount), hp = Math.max(BI.hp * scale, mobsOn() ? (G.dpsPeak || 0) * fightS : 0);
   G.boss = { kind, x: o.x, y: o.y, tx: o.x, ty: o.y, vx: 0, vy: 0, r: BI.r, beamN: 0, beamA: 0, beamSpd: 0, beamWarm: 0, beamLen: 950, beamW: 14, gap: 0, hp, maxHp: hp, phase: 1, state: 'intro', t: 2.0, introDur: 2.0, sub: 0, subT: 0, hitFlash: 0,
     spin: 0, alpha: 1, invuln: true, dashX: 0, dashY: 0, dashLeft: 0, ghostT: 0, dmgScale: (1 + G.bossCount * 0.15) * DIFF().dmg * COOPX().dmg * lvlEnemyDmg() * prDmg(),
     name: BI.name, color: BI.color, eye: 0 };
@@ -3150,7 +3188,7 @@ function update(dt) {
   updatePickups(gdt);
   updateCourier(gdt);
   updateEvents(gdt);
-  updatePressure(gdt);
+  updatePressure(gdt); updateCamping(gdt);
   updateOrbs(gdt);
   updateParticles(gdt);
   updateAmbient(gdt);
@@ -3394,6 +3432,115 @@ function updateSeraph(b, dt, d, nx, ny, p2, ds, T) {
 }
 
 // =====================================================================
+// ARENA TRAITS (v3.1) — from wave 3, some enemies carry a power-up that fits the arena
+//   THE GRID   OVERCLOCKED   bursts of speed straight at you (open ground)
+//   CIRCUIT    PHASE SHIFT   blinks closer through the pillars
+//   FORTRESS   ARMOR PLATED  an armour layer soaks damage before health
+//   RIFT CORE  VOLATILE      explodes a moment after it dies
+// Marked enemies give +50% XP. Elites always carry the trait from wave 5.
+// =====================================================================
+const AFFIX = {
+  1: { key: 'surge', name: 'OVERCLOCKED', desc: 'SOME ENEMIES DASH AT YOU', color: '#00f0ff' },
+  2: { key: 'phase', name: 'PHASE SHIFT', desc: 'SOME ENEMIES BLINK CLOSER', color: '#b98cff' },
+  3: { key: 'armor', name: 'ARMOR PLATED', desc: 'SOME ENEMIES WEAR ARMOUR — BREAK IT FIRST', color: '#ffc83d' },
+  4: { key: 'volatile', name: 'VOLATILE', desc: 'SOME ENEMIES EXPLODE WHEN THEY DIE — STEP AWAY', color: '#ff5a1f' },
+};
+const MAP_AFFIX = { grid: 1, circuit: 2, fortress: 3, core: 4 };
+function rollAffix(e) {
+  e.aff = 0; e.armor = 0; e.affT = rand(2, 4); e.surgeT = 0;
+  if (!mobsOn() || e.type === 'courier' || G.wave < 3) return;
+  const a = MAP_AFFIX[G.map] || 0; if (!a) return;
+  const ch = Math.min(0.35, 0.06 + G.wave * 0.015);
+  if (!(e.elite && G.wave >= 5) && Math.random() >= ch) return;
+  e.aff = a; e.xp = Math.ceil(e.xp * 1.5);
+  if (a === 3) e.armor = e.maxHp * 0.45;
+}
+function affixTick(e, dt, px, py) {
+  e.affT -= dt;
+  if (e.aff === 1) {
+    if (e.surgeT > 0) { e.surgeT -= dt; if (Math.random() < 0.6 * Q) part(e.x, e.y, -e.vx * 0.2, -e.vy * 0.2, 0.25, 2, '#00f0ff', 1, 1); if (e.surgeT <= 0) e.speed = e.baseSpeed; }
+    else if (e.affT <= 0 && d2(e.x, e.y, px, py) < 600 * 600) { e.affT = rand(3, 5); e.surgeT = 0.6; e.baseSpeed = e.speed; e.speed *= 2.4; ringFx(e.x, e.y, e.r * 2, '#00f0ff', 0.25, 2); }
+  } else if (e.aff === 2 && e.affT <= 0) {
+    e.affT = rand(4, 6.5);
+    const dd = Math.sqrt(d2(e.x, e.y, px, py));
+    if (dd > 240) {
+      const step = Math.min(160, dd - 120), ux = (px - e.x) / dd, uy = (py - e.y) / dd;
+      ringFx(e.x, e.y, e.r * 2.2, '#b98cff', 0.3, 2);
+      const o = { x: e.x + ux * step, y: e.y + uy * step }; wallPush(o, e.r + 2);
+      e.x = e.tx = o.x; e.y = e.ty = o.y;
+      ringFx(e.x, e.y, e.r * 2.6, '#b98cff', 0.35, 2);
+    }
+  }
+}
+// returns the damage left after the armour layer
+function affixArmor(e, dmg) {
+  if (!(e.armor > 0)) return dmg;
+  const a = Math.min(e.armor, dmg); e.armor -= a;
+  if (e.armor <= 0) { ringFx(e.x, e.y, e.r * 2.4, '#ffc83d', 0.35, 3); ringFx(e.x, e.y, e.r * 3.4, '#ffffff', 0.25, 1.5); }
+  return dmg - a;
+}
+// ----- TERRAIN TRAITS (v3.2): from sector 2, enemies also adapt to the terrain they live in -----
+//   MOLTEN CORE   ENRAGED       below 40% health: +50% speed, +30% damage
+//   TOXIC SPRAWL  REGENERATING  heals 3% per second after 2 seconds without being hit
+//   VOID ABYSS    PHASE CLOAK   every few seconds turns ghostly and takes 70% less damage
+//   SOLAR CROWN   SOLAR SHIELD  a bubble blocks one hit; it comes back after 6 seconds without being hit
+// (the Neon Grid, sector 1, has no terrain trait). Marked enemies give +50% XP.
+const TAFFIX = {
+  1: { name: 'ENRAGED', desc: 'HURT ENEMIES SPEED UP AND HIT HARDER — FINISH THEM FAST', color: '#ff3355' },
+  2: { name: 'REGENERATING', desc: 'ENEMIES HEAL IF YOU STOP HITTING THEM — FOCUS FIRE', color: '#5dffa8' },
+  3: { name: 'PHASE CLOAK', desc: 'GHOSTLY ENEMIES TAKE 70% LESS DAMAGE — WAIT FOR THEM TO SOLIDIFY', color: '#b98cff' },
+  4: { name: 'SOLAR SHIELD', desc: 'A SHIELD BLOCKS ONE HIT — BREAK IT, THEN KEEP FIRING', color: '#ffe27a' },
+};
+function rollTerrain(e) {
+  e.tAff = 0; e.regenIdle = 0; e.cloak = 0; e.cloakT = rand(2, 5); e.solar = 0; e.solarCd = 0; e.enraged = false;
+  const ti = G.themeIdx || 0;
+  if (!mobsOn() || e.type === 'courier' || ti < 1 || !TAFFIX[ti]) return;
+  const ch = Math.min(0.3, 0.08 + G.wave * 0.01);
+  if (!e.elite && Math.random() >= ch) return;
+  e.tAff = ti; e.xp = Math.ceil(e.xp * 1.5);
+  if (ti === 4) e.solar = 1;
+}
+const tOn = e => e.tAff === 1 ? e.enraged : e.tAff === 3 ? e.cloak > 0 : e.tAff === 4 ? e.solar > 0 : false;
+function terrainTick(e, dt) {
+  if (e.tAff === 1) {
+    if (!e.enraged && e.hp < e.maxHp * 0.4) {
+      e.enraged = true; e.speed *= 1.5; if (e.baseSpeed) e.baseSpeed *= 1.5; e.dmg *= 1.3;
+      ringFx(e.x, e.y, e.r * 2.6, '#ff3355', 0.35, 3);
+    }
+  } else if (e.tAff === 2) {
+    e.regenIdle += dt;
+    if (e.regenIdle > 2 && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt); if (Math.random() < 0.15 * Q) part(e.x + rand(-e.r, e.r), e.y + rand(-e.r, e.r), 0, -40, 0.5, 2, '#5dffa8', 1, 1); }
+  } else if (e.tAff === 3) {
+    if (e.cloak > 0) e.cloak -= dt;
+    else { e.cloakT -= dt; if (e.cloakT <= 0) { e.cloak = 1.4; e.cloakT = rand(4, 6); ringFx(e.x, e.y, e.r * 2, '#b98cff', 0.25, 1.5); } }
+  } else if (e.tAff === 4 && !e.solar) {
+    e.solarCd -= dt; if (e.solarCd <= 0) { e.solar = 1; ringFx(e.x, e.y, e.r * 2.2, '#ffe27a', 0.3, 2); }
+  }
+}
+// returns false when the hit is fully blocked
+function terrainHit(e) {
+  if (e.tAff === 2) e.regenIdle = 0;
+  if (e.tAff === 4) {
+    if (e.solar) { e.solar = 0; e.solarCd = 6; ringFx(e.x, e.y, e.r * 2.6, '#ffe27a', 0.35, 3); ringFx(e.x, e.y, e.r * 1.6, '#ffffff', 0.2, 2); e.hitFlash = 0.1; return false; }
+    e.solarCd = 6;
+  }
+  return true;
+}
+function announceTraits() {
+  if (!mobsOn()) return;
+  const A = AFFIX[MAP_AFFIX[G.map]], T = TAFFIX[G.themeIdx || 0];
+  if (A && G.wave >= 3) setTimeout(() => ev(['t', 'ARENA TRAIT — ' + A.name + ': ' + A.desc, A.color]), 3800);
+  if (T) setTimeout(() => ev(['t', 'TERRAIN TRAIT — ' + T.name + ': ' + T.desc, T.color]), 5200);
+}
+function affixDeath(e) {
+  if (e.aff !== 4) return;
+  const dmg = e.dmg * 1.4;
+  telegraphCircle(e.x, e.y, 70 + e.r, 0.75, '#ff5a1f', t => {
+    ev(['x', t.x, t.y, '#ff5a1f', 1.1]); ev(['s', 'boom', false]); ev(['sh', 0.12]);
+    for (const p of players) if (isAlive(p) && d2(p.x, p.y, t.x, t.y) < (t.r + p.r * 0.4) ** 2) hurtPlayer(p, dmg, t.x, t.y);
+  });
+}
+// =====================================================================
 // RIFT EVENTS — random mid-wave twists
 // =====================================================================
 const EVENTS = {
@@ -3463,13 +3610,36 @@ function updateEvents(dt) {
 // is above what a typical solo run has at this wave, enemy HP (and some damage)
 // rises to match. It never makes the game easier than normal (min x1).
 // =====================================================================
-const PRESSURE_MAX = 3;
+const PRESSURE_MAX = 15;   // v3.3: was 3 — late-game builds outgrew it and enemies melted
 function powerIndex(p) {
   const S = p.S;
   return lvlPlayerDmg(p) * S.dmgMul * S.rateMul * (1 + 0.65 * S.extra) * (1 + S.critChance * (S.critMul - 1)) * (1 + 0.2 * S.pierce) * (1 + 0.3 * S.chain);
 }
 // typical solo power index by wave (median of simulated solo runs with mixed picks)
 const expectedPower = w => 1.3 * Math.pow(1.14, Math.max(0, w - 1));
+// RIFT LOCK (v3.3) — standing still for too long calls down strikes on you.
+// Warning after 6s inside a small circle, then a telegraphed strike every 2.2s
+// that hits harder each time until you move out. Humans only, during waves.
+const CAMP_R = 170, CAMP_WARN = 6, CAMP_STRIKE = 8.5;
+function updateCamping(dt) {
+  const on = (G.mode === 'coop' || G.mode === 'solo') && mobsOn() && G.waveState === 'active' && !G.ended && G.alive > 0;
+  for (const p of players) {
+    if (!on || p.bot || !isAlive(p)) { p.campT = 0; p.campN = 0; p.campAx = p.x; p.campAy = p.y; continue; }
+    if (p.campAx === undefined || d2(p.x, p.y, p.campAx, p.campAy) > CAMP_R * CAMP_R) { p.campAx = p.x; p.campAy = p.y; p.campT = 0; p.campN = 0; p.campHit = 0; continue; }
+    const before = p.campT; p.campT += dt;
+    if (before < CAMP_WARN && p.campT >= CAMP_WARN) ev(['t', 'RIFT LOCK — KEEP MOVING OR GET STRUCK', C.org, p.id]);
+    if (p.campT >= CAMP_STRIKE) {
+      p.campHit = (p.campHit || 0) - dt;
+      if (p.campHit <= 0) {
+        p.campHit = 2.2; const n = p.campN = (p.campN || 0) + 1, q = p;
+        const dmg = (q.maxHp + q.maxShield) * Math.min(1.2, 0.22 + 0.12 * n) / Math.max(0.2, 1 - q.S.armor);   // armour can't tank it
+        telegraphCircle(p.x, p.y, 110, 1.05, C.red, t => { for (const z of players) if (isAlive(z) && !z.bot && d2(z.x, z.y, t.x, t.y) < (t.r + z.r * 0.4) ** 2) z.iframes = 0; zoneBlast(t, dmg, Math.min(10, 2 + n)); });   // ignores hit-flicker i-frames; dashing still dodges
+        ev(['s', 'charge']);
+        if (n === 1) ev(['t', 'RIFT STRIKE INCOMING — MOVE!', C.red, p.id]);
+      }
+    }
+  }
+}
 function updatePressure(dt) {
   if (G.pressure === undefined) { G.pressure = 1; G.prWant = 1; G.prTier = 0; G.prIdx = 1; G.prT = 0; }
   if (G.mode !== 'coop' && G.mode !== 'solo') { G.pressure = 1; G.catchUp = 0; return; }
@@ -3479,20 +3649,27 @@ function updatePressure(dt) {
     G.prT = 1;
     let s = 0, n = 0; for (const p of players) { s += powerIndex(p); n++; }
     G.prIdx = n ? s / n : 1;
+    // squad damage per second (smoothed over ~8s), and a slowly fading peak used to size bosses
+    let raw = 0; for (const p of players) raw += p.rawDmg || 0;
+    const dps = Math.max(0, raw - (G.rawPrev || 0)); G.rawPrev = raw;
+    if (!G.boss) { G.dpsEma = (G.dpsEma || 0) * 0.875 + dps * 0.125; G.dpsPeak = Math.max((G.dpsPeak || 0) * 0.99, G.dpsEma); }
     const ratio = G.prIdx / expectedPower(Math.max(1, G.wave));
-    G.prWant = clamp(Math.pow(ratio, 0.6), 1, cap);
+    // v3.3: steeper curve, and every extra human/bot in the squad adds 20% on top
+    G.prWant = clamp(Math.pow(ratio, 0.8) * (1 + 0.2 * Math.max(0, n - 1)), 1, cap);
     // catch-up: a squad (or solo player) behind a typical run gets more XP and power-ups, from wave 3
     G.catchUp = G.wave >= 3 ? clamp((0.85 - ratio) / 0.45, 0, 1) : 0;
   }
   const diff = G.prWant - G.pressure;
-  G.pressure = clamp(G.pressure + clamp(diff, -0.05 * dt, 0.02 * dt), 1, cap);
-  const tier = Math.floor((G.pressure - 1) / 0.5 + 1e-6);
+  G.pressure = clamp(G.pressure + clamp(diff, -0.05 * dt, 0.012 * dt * Math.max(1, G.pressure)), 1, cap);
+  G.prPeak = Math.max(G.prPeak || 1, G.pressure);
+  const tier = Math.floor((G.pressure - 1) / (G.pressure > 3 ? 1 : 0.5) + 1e-6);
   if (tier > G.prTier) { G.prTier = tier; ev(['t', 'THE RIFT ADAPTS — PRESSURE x' + G.pressure.toFixed(1), C.org]); if (tier >= 2) VOX.say('The rift adapts.', 'pressure', 20000); }
   else if (tier < G.prTier - 1) G.prTier = tier + 1;
 }
-const PRESSURE_SOLO_MAX = 2;
+const PRESSURE_SOLO_MAX = 15;
+const prLoot = () => Math.min(1, 0.25 * Math.max(0, (G.prPeak || 1) - 1));   // loot bonus: +25% per pressure step, max +100%   // same ceiling as co-op: solo now scales with your build exactly like multiplayer
 const prHp = () => (G.mode === 'coop' || G.mode === 'solo') ? (G.pressure || 1) : 1;
-const prDmg = () => (G.mode === 'coop' || G.mode === 'solo') ? 1 + ((G.pressure || 1) - 1) * 0.3 : 1;
+const prDmg = () => (G.mode === 'coop' || G.mode === 'solo') ? 1 + ((G.pressure || 1) - 1) * 0.45 : 1;
 // online bonus: +25% XP in online matches with at least 2 humans
 const humanCount = () => players.filter(q => !q.bot).length;
 const onlineBonus = () => isMP() && humanCount() >= 2 ? 1.25 : 1;
@@ -4115,8 +4292,22 @@ function drawEnemies(x0, y0, x1, y1) {
     if (e.dying > 0) { const k = e.dying / 0.22; sc = 1 + (1 - k) * 0.6; ctx.globalAlpha = k; }
     if (e.squash > 0) { const q = e.squash * (e.type === 'tank' ? 0.22 : 0.3); sx = 1 + q; sy = 1 - q; }
     ctx.scale(sc * sx, sc * sy);
+    if (e.tAff === 3 && (NET.role === 'client' ? e.tOn : e.cloak > 0)) ctx.globalAlpha *= 0.3;
     drawEnemyShape(ctx, e.type, e.r, e.ang, t + e.seed, e.dying > 0 ? 1 : e.hitFlash, e.charge, e.elite, e.color);
     ctx.restore();
+    if (e.dying <= 0 && e.aff && AFFIX[e.aff]) {
+      const A = AFFIX[e.aff], rot = t * 2 + e.seed; ctx.strokeStyle = A.color; ctx.lineWidth = e.aff === 3 ? 1 + 2.5 * Math.max(0, Math.min(1, (e.armor || 0) / (e.maxHp * 0.45 || 1))) : 1.6;
+      ctx.globalAlpha = e.aff === 4 ? 0.5 + 0.4 * Math.sin(t * 8 + e.seed) : 0.75;
+      if (e.aff !== 3 || e.armor > 0 || NET.role === 'client') for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 9, rot + i * TAU / 3, rot + i * TAU / 3 + 1.2); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
+    if (e.dying <= 0 && e.tAff && TAFFIX[e.tAff]) {
+      const T = TAFFIX[e.tAff], on = e.tOn !== undefined && NET.role === 'client' ? e.tOn : tOn(e);
+      ctx.strokeStyle = T.color; ctx.lineWidth = e.tAff === 1 && on ? 2.5 : 1.4; ctx.globalAlpha = on ? 0.95 : 0.6;
+      ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 15, G.time * -1.5, G.time * -1.5 + TAU); ctx.stroke(); ctx.setLineDash([]);
+      if (e.tAff === 4 && on) { ctx.globalAlpha = 0.18; ctx.fillStyle = T.color; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 11, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
     if (e.dying <= 0 && e.shieldedT > 0 && e.type !== 'shielder') { ctx.strokeStyle = '#5aa0ff'; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
     if (e.dying <= 0 && e.slowT > 0) { ctx.strokeStyle = '#bfe8ff'; ctx.globalAlpha = 0.8; ctx.lineWidth = 2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 3, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
     if (e.maxHp > 60 && e.hp < e.maxHp && e.dying <= 0) {
@@ -4428,7 +4619,13 @@ function statPing(ev) {
 }
 const NET = { role: 'none', ws: null, myId: 0, lobby: null, info: null, sendAcc: 0, inAcc: 0, sbAcc: 0 };
 function netSend(obj) { if (NET.ws && NET.ws.readyState === 1) NET.ws.send(JSON.stringify(obj)); }
-function setMpStatus(txt, err) { const s = $('mpStatus'); s.textContent = txt; s.classList.toggle('err', !!err); }
+function setMpStatus(txt, err) { const s = $('mpStatus'); s.textContent = txt; s.classList.toggle('err', !!err); if (err) mpBusy(false); }
+// Loading overlay while a lobby is being opened or joined: blocks repeated HOST / JOIN taps.
+function mpBusy(on, role) {
+  const b = $('mpBusy'); if (!b) return;
+  if (on) { $('mpBusyS').textContent = role === 'host' ? 'OPENING YOUR LOBBY…' : 'JOINING THE LOBBY…'; }
+  b.classList.toggle('show', !!on);
+}
 function cleanName(n) { n = String(n || '').replace(/[^A-Za-z0-9 _\-]/g, '').trim().toUpperCase().slice(0, 12); return n || 'MERC-' + randi(100, 999); }
 function normalizeAddr(v) {
   v = String(v || '').trim();
@@ -4438,24 +4635,30 @@ function normalizeAddr(v) {
   if (v.indexOf('ws://') !== 0 && v.indexOf('wss://') !== 0) v = wsp + v;
   return v.replace(/\/+$/, '');
 }
-function netConnect(role, room) {
+function netConnect(role, room, isRetry) {
+  if (NET.ws && NET.ws.readyState === 0) return;            // already connecting: ignore extra taps
+  if (!isRetry && $('mpBusy').classList.contains('show')) return;   // a retry is pending
+  if (!isRetry && NET.ws && NET.role !== 'none') return;            // already in a lobby: a late extra tap must not replace it
   const addr = normalizeAddr($('mpAddr').value), name = cleanName($('mpName').value);
   if (room === undefined) room = String($('mpRoom').value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   $('mpName').value = name; settings.name = name; settings.addr = $('mpAddr').value.trim(); saveSettings();
   if (!addr) { setMpStatus('ENTER THE SERVER ADDRESS (e.g. 203.0.113.7:8080)', true); return; }
   netClose();
-  setMpStatus('CONNECTING TO ' + addr.replace(/^wss?:\/\//, '') + ' ...');
+  setMpStatus('CONNECTING TO ' + addr.replace(/^wss?:\/\//, '') + ' ...'); mpBusy(true, role);
   let ws; try { ws = new WebSocket(addr); } catch (e) { setMpStatus('INVALID ADDRESS', true); return; }
   NET.ws = ws;
-  const timer = setTimeout(() => { if (ws.readyState !== 1) { ws.close(); } }, 6000);
-  ws.onopen = () => { clearTimeout(timer); ws.send(JSON.stringify({ t: 'hello', role, name, room: role === 'host' ? '' : room, dev: devId(), plat: CFG.app ? 'app' : 'web' })); };
+  const timer = setTimeout(() => { if (ws.readyState !== 1) { ws.close(); } }, 8000);
+  let keep = 0;
+  ws.onopen = () => { clearTimeout(timer); keep = setInterval(() => { if (ws.readyState === 1 && NET.ws === ws && state !== 'playing') ws.send('{"t":"ping","k":-1}'); }, 15000); ws.send(JSON.stringify({ t: 'hello', role, name, room: role === 'host' ? '' : room, dev: devId(), plat: CFG.app ? 'app' : 'web' })); };
   ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch (e) { return; } onNet(d); };
-  ws.onclose = () => {
-    clearTimeout(timer);
+  ws.onclose = ev => {
+    clearTimeout(timer); clearInterval(keep);
     if (NET.ws !== ws) return;
-    const was = NET.role; NET.ws = null; NET.role = 'none';
-    if (was !== 'none') { toMenu(); toast('CONNECTION TO THE RIFT LOST', C.red); }
-    else setMpStatus('COULD NOT CONNECT — IS server.js RUNNING AND THE PORT FORWARDED?', true);
+    const was = NET.role, code = ev && ev.code ? ' (CODE ' + ev.code + ')' : ''; NET.ws = null; NET.role = 'none';
+    if (was !== 'none') { toMenu(); toast('CONNECTION TO THE RIFT LOST' + code, C.red); }
+    else if (!netConnect.retried) { netConnect.retried = true; setMpStatus('RETRYING...'); setTimeout(() => { if ($('mpBusy').classList.contains('show')) netConnect(role, room, true); }, 1200); return; }
+    else setMpStatus('COULD NOT CONNECT' + code + ' — THE SERVER MAY BE RESTARTING, TRY AGAIN IN A FEW SECONDS', true);
+    netConnect.retried = false;
   };
   ws.onerror = () => {};
 }
@@ -4465,6 +4668,7 @@ function onNet(m) {
   if (m.t === 'ping') return;   // an older server relays pings instead of answering them
   switch (m.t) {
     case 'welcome':
+      netConnect.retried = false; mpBusy(false);
       NET.role = m.role; NET.myId = m.id; NET.info = m;
       if (m.role === 'host') NET.lobby = { mode: 'coop', map: G.map, diff: settings.difficulty, players: [{ id: m.id, name: cleanName(settings.name), slot: 0, role: settings.role || 'assault' }], bots: { on: !!settings.botsOn, fill: settings.botFill || 4 } }; if (m.role === 'host') syncLobbyBots();
       else NET.lobby = null;
@@ -4568,7 +4772,7 @@ function buildSnap() {
     p.dashT > 0 ? 1 : 0, p.iframes > 0 ? 1 : 0, p.level, r0(p.xp), p.xpNext, p.kills, p.score, umask(p), r0(p.reviveT * 100), p.hitFlash > 0 ? 1 : 0,
     r0(p.respawnT * 10), r0(p.S.speedMul * 100), r0(p.S.dashCdMul * 100), p.deaths, p.mobKills, p.S.revive, r0(p.shieldFlash * 10), p.pending, r0(p.bleedT * 10), ROLE_ORDER.indexOf(p.role), r0(Math.max(0, p.abCd) * 10), p.odT > 0 ? 1 : 0, p.bwT > 0 ? 1 : 0, r0(p.ult), p.titanT > 0 ? 1 : 0, p.buffT > 0 ? 1 : 0, r0(p.S.auraRad), r0(p.pw.power * 10), r0(p.pw.rapid * 10), r0(p.pw.haste * 10), r0(p.pw.inv * 10), r0(p.dmgDone || 0)]);
   const e = [];
-  for (const n of enemies.arr) if (n.active) e.push(n.id, ETYPE_LIST.indexOf(n.type), r0(n.x), r0(n.y), r0(n.ang * 100), (n.elite ? 1 : 0) | (n.spawnT > 0 ? 2 : 0) | (n.dying > 0 ? 4 : 0) | (n.hitFlash > 0 ? 8 : 0) | (n.shieldedT > 0 ? 16 : 0) | (n.slowT > 0 ? 32 : 0), r0(n.charge * 10), r0(Math.max(0, n.hp / n.maxHp) * 100), r0(n.r * 10));
+  for (const n of enemies.arr) if (n.active) e.push(n.id, ETYPE_LIST.indexOf(n.type), r0(n.x), r0(n.y), r0(n.ang * 100), (n.elite ? 1 : 0) | (n.spawnT > 0 ? 2 : 0) | (n.dying > 0 ? 4 : 0) | (n.hitFlash > 0 ? 8 : 0) | (n.shieldedT > 0 ? 16 : 0) | (n.slowT > 0 ? 32 : 0) | ((n.aff || 0) << 6) | (n.armor > 0 ? 512 : 0) | ((n.tAff || 0) << 10) | (tOn(n) ? 8192 : 0), r0(n.charge * 10), r0(Math.max(0, n.hp / n.maxHp) * 100), r0(n.r * 10));
   const b = [];
   for (const u of bullets.arr) if (u.active) {
     if (u.type !== 1) b.push(u.type, r0(u.x), r0(u.y), r0(u.vx), r0(u.vy), ci(u.color), r0(u.r * 10), r0(u.life * 100));
@@ -4633,7 +4837,7 @@ function applySnap(m) {
     const id = e[i]; let n = enemyMap.get(id);
     if (!n || !n.active || n.id !== id) { n = enemies.get(); n.id = id; enemyMap.set(id, n); n.x = e[i + 2]; n.y = e[i + 3]; n.t = 0; n.seed = Math.random() * 10; n.squash = 0; n.spawnT = 0; n.dying = 0; n.hitFlash = 0; }
     const type = ETYPE_LIST[e[i + 1]] || 'chaser', f = e[i + 5];
-    n.type = type; n.color = ETYPES[type].color; n.tx = e[i + 2]; n.ty = e[i + 3]; n.ang = e[i + 4] / 100; n.elite = !!(f & 1);
+    n.type = type; n.color = ETYPES[type].color; n.tx = e[i + 2]; n.ty = e[i + 3]; n.ang = e[i + 4] / 100; n.elite = !!(f & 1); n.aff = (f >> 6) & 7; n.armor = f & 512 ? 1 : 0; n.tAff = (f >> 10) & 7; n.tOn = !!(f & 8192); n.maxHp = n.maxHp || 1;
     n.spawnT = (f & 2) ? (n.spawnT > 0 ? n.spawnT : 0.6) : 0;
     n.dying = (f & 4) ? (n.dying > 0 ? n.dying : 0.22) : 0;
     if ((f & 8) && n.hitFlash <= 0) { n.hitFlash = 0.1; n.squash = 1; }
@@ -4975,12 +5179,31 @@ function renderMenu() {
 // =====================================================================
 const TAGC = { NEW: '#00f0ff', BUFF: '#5dffa8', NERF: '#ff6680', CHANGE: '#ffc83d', EVENT: '#ff8a1f' };
 const PATCHES = [
+  { v: '3.3', title: 'THE RIFT FIGHTS BACK', lead: 'Late-game squads were melting everything while standing still. Not any more.', cards: [
+    { tag: 'BALANCE', t: 'RIFT PRESSURE UNCAPPED', wide: true, items: ['Rift Pressure now climbs to x15 (was x3), so enemies keep up with even the strongest builds', 'Bigger squads push it higher: +20% for each extra squadmate', 'Enemies hit harder as pressure rises', 'Pressure loot bonus: +25% per step, still up to +100%'] },
+    { tag: 'NEW', t: 'RIFT LOCK', items: ['Stay inside a small area for 6 seconds and the Rift warns you', 'Keep camping and strikes rain down on your position, harder each time', 'Strikes are marked a second ahead: move and you are safe'] },
+    { tag: 'BALANCE', t: 'SURVIVAL', items: ['Shields refill at most 45% of max shield per second', 'Phoenix Protocol can be taken 3 times per run (was unlimited)'] },
+    { tag: 'BALANCE', t: 'MISSILE POD', items: ['Missiles now need aiming: they fly straight, then lock on only to targets in front of where you fired', 'Multishot adds a missile every 2 stacks (was every stack)', 'Blast radius growth capped, homing turns slower'] },
+    { tag: 'BALANCE', t: 'FIRE RATE', items: ['Stacked fire-rate bonuses (upgrades, Overdrive, Rapid Fire) are capped at x4', 'Missile Pod is capped at x2.2'] },
+    { tag: 'BALANCE', t: 'BOSSES SCALE WITH YOU', items: ['Boss health now also follows your squad\'s real damage output', 'A boss always takes at least 25 seconds of full squad fire, longer for each boss beaten (up to 60s)', 'Bosses hit harder with Rift Pressure'] }
+  ] },
+  { v: '3.2', title: 'TERRAIN TRAITS', lead: 'Enemies now adapt to the terrain of each sector too, on top of the arena trait.', cards: [
+    { tag: 'NEW', t: 'TERRAIN TRAITS', wide: true, items: ['From sector 2, some enemies carry a trait from their terrain (dashed ring); elites always do', '<b>MOLTEN CORE · ENRAGED</b>: below 40% health they speed up and hit harder', '<b>TOXIC SPRAWL · REGENERATING</b>: they heal if you stop hitting them', '<b>VOID ABYSS · PHASE CLOAK</b>: ghostly every few seconds, taking 70% less damage', '<b>SOLAR CROWN · SOLAR SHIELD</b>: a bubble blocks one hit, back after 6 seconds', 'An enemy can carry both an arena and a terrain trait; each gives +50% XP'] },
+    { tag: 'CHANGE', t: 'SOLO SCALES LIKE MULTIPLAYER', items: ['Rift Pressure in solo now goes up to x3, exactly like co-op: the stronger your build, the tougher the enemies', 'Higher pressure means bigger rewards: up to +100% meteorites and Rift XP, shown live next to the wave'] },
+    { tag: 'CHANGE', t: 'MENUS', items: ['Menus fit the screen correctly with the ad banner on Android', 'How to Play stays full size and scrolls'] },
+  ] },
+  { v: '3.1', title: 'ARENA TRAITS', lead: 'Every arena now arms its enemies with its own power-up, and the results screen shows exactly what you were close to.', cards: [
+    { tag: 'NEW', t: 'ARENA TRAITS', wide: true, items: ['From wave 3, some enemies carry a power-up that fits the arena (more as waves go up, elites always from wave 5)', '<b>THE GRID · OVERCLOCKED</b>: bursts of speed straight at you', '<b>CIRCUIT · PHASE SHIFT</b>: blinks closer through the pillars', '<b>FORTRESS · ARMOR PLATED</b>: an armour layer to break before health', '<b>RIFT CORE · VOLATILE</b>: explodes a moment after it dies — step away', 'Marked enemies give +50% XP'] },
+    { tag: 'NEW', t: 'SO CLOSE', items: ['The results screen shows your next goal: points to pass the player above you, waves from your best, XP to the next rank', 'REVIVE tells you what it would win you (beat your best, take a spot) and stays on offer for 15 seconds'] },
+    { tag: 'NEW', t: 'RUN STREAK', items: ['Play again within 15 minutes for +10% meteorites per run in a row, up to +50%'] },
+    { tag: 'CHANGE', t: 'FITS EVERY SCREEN', items: ['Menus shrink to fit phones in landscape and small laptops instead of scrolling', 'Settings use two columns on phones'] },
+  ] },
   { v: '3.0', title: 'RIFT RANKS', lead: 'Every run now counts: earn meteorites, rank up, unlock the Armory, take on the daily challenge, or bring an AI squad.', cards: [
     { tag: 'NEW', t: 'RANKS, METEORITES AND THE ARMORY', wide: true, items: ['Every run gives <b>Rift XP</b> and <b>◆ meteorites</b> (+25% when you play online with a friend)', '8 ranks from RECRUIT to LEGEND; your rank shows on the leaderboard', 'Spend meteorites in the <b>ARMORY</b>: ship colours, leaderboard name colours and one-run boosts', 'Bonus meteorites for your first boss and for reaching waves 10, 20 and 30'] },
     { tag: 'NEW', t: 'DAILY CHALLENGE', items: ['A new twist every day, the same for everyone: Glass Cannon, The Swarm, Giants, Rift Storm, Elite Guard', 'Its own DAILY leaderboard', 'Pick <b>RUN: DAILY CHALLENGE</b> on the class screen'] },
     { tag: 'NEW', t: 'AI SQUAD', items: ['Bring 1 to 3 bot teammates into solo with <b>RUN: AI SQUAD</b>', 'They fight, revive and follow their own builds, just like online co-op', 'Unranked; online co-op with friends is where the squad leaderboard lives'] },
     { tag: 'EVENT', t: 'NEW RIFT EVENTS', items: ['<b>AMBUSH</b>: enemies close in from every side', '<b>JACKPOT</b>: three loot couriers at once', '<b>OVERCHARGE</b>: +50% damage and XP for 12 seconds'] },
-    { tag: 'CHANGE', t: 'SOLO BALANCE', items: ['Rift Pressure now runs in solo (up to x2): strong builds face tougher enemies', 'Falling behind? <b>Catch-up</b> gives up to +30% XP and more power-ups', 'Your callsign is asked once before your first run'] },
+    { tag: 'CHANGE', t: 'SOLO BALANCE', items: ['Rift Pressure now runs in solo: strong builds face tougher enemies', 'Falling behind? <b>Catch-up</b> gives up to +30% XP and more power-ups', 'Your callsign is asked once before your first run'] },
     { tag: 'NEW', t: 'PLAY TOGETHER', items: ['The main menu shows when people are playing online', 'PLAY WITH FRIENDS on the results screen', 'First-time tips on the multiplayer screen', '+25% XP in online matches with at least one other player'] },
   ] },
   { v: '2.9', title: 'LEADERBOARD', lead: 'Compete with every NEON RIFT player, on the web and on Android, on one shared leaderboard.', cards: [
@@ -6227,7 +6450,7 @@ function updateHUD(dt) {
     else if (G.waveState === 'cleared') rem = 'NEXT WAVE ' + Math.max(0, Math.ceil(G.waveT));
     else if (G.isBoss) rem = 'BOSS' + (G.alive > 0 ? ' + ' + G.alive + ' HOSTILES' : '');
     else rem = Math.max(0, G.waveTotal - G.killedWave) + ' HOSTILES';
-    if ((G.mode === 'coop' || G.mode === 'solo') && (G.pressure || 1) >= 1.05 && G.waveState !== 'warp') rem += ' · PRESSURE ×' + G.pressure.toFixed(1);
+    if ((G.mode === 'coop' || G.mode === 'solo') && (G.pressure || 1) >= 1.05 && G.waveState !== 'warp') rem += ' · PRESSURE ×' + G.pressure.toFixed(1) + ' · +' + Math.round(100 * prLoot()) + '% LOOT';
     else if ((G.catchUp || 0) > 0.15 && G.waveState !== 'warp') rem += ' · CATCH-UP +' + Math.round(30 * G.catchUp) + '% XP';
     if (G.mode === 'mix') { cap = 'RIFT ROYALE · S' + (G.sector || 1) + ' · WAVE ' + Math.max(1, G.wave); big = fmtTime(G.matchT); }
   }
@@ -6331,7 +6554,7 @@ function pickMp(i) {
 // SCREENS & STATE TRANSITIONS
 // =====================================================================
 const screens = { menu: $('scrMenu'), how: $('scrHow'), settings: $('scrSettings'), pause: $('scrPause'), level: $('scrLevel'), over: $('scrOver'), notes: $('scrNotes'), board: $('scrBoard'), shop: $('scrShop'), class: $('scrClass'), mp: $('scrMP'), lobby: $('scrLobby'), match: $('scrMatch'), builds: $('scrBuilds') };
-function showScreen(name) { for (const k in screens) screens[k].classList.toggle('show', k === name); renderNotice(); if (name === 'mp') checkNotice(); if (name === 'class') refreshDaily(); if (name === 'menu') { refreshMeta(); checkLive(); } }
+function showScreen(name) { for (const k in screens) screens[k].classList.toggle('show', k === name); requestAnimationFrame(fitScreen); renderNotice(); if (name === 'mp') checkNotice(); if (name === 'class') refreshDaily(); if (name !== 'mp') mpBusy(false); if (name === 'menu') { refreshMeta(); checkLive(); } }
 function setBodyState() {
   document.body.classList.toggle('ingame', state === 'playing');
   document.body.classList.toggle('paused', state !== 'playing');
@@ -6448,12 +6671,14 @@ function showEnd(m) {
     const me = m.rows.find(r => r.id === P.id) || m.rows[0];
     G.endStats = { time: m.time, kills: m.kills, wave: m.wave, bosses: m.bosses, level: me.level };
     if (m.mode === 'solo') {
+      if (!G.prevBest) G.prevBest = Object.assign({}, best);
+      G.reviveUntil = performance.now() + 15000; G.lbNext = null;
       G.record = m.wave > best.wave || (m.wave === best.wave && m.time > best.time);
       if (G.record) { best = { wave: m.wave, time: m.time, kills: m.kills }; Store.set('best', best); }
       $('goRecord').textContent = G.record ? '★ NEW PERSONAL RECORD ★' : 'BEST: WAVE ' + best.wave + ' · ' + fmtTime(best.time);
       $('goRank').textContent = G.daily ? 'DAILY CHALLENGE · ' + DAILY_MODS[G.daily.mod].name : ''; lbSubmit(m, me); if (!G.adRevives) h5RunEnd();
     } else { $('goRecord').textContent = 'SQUAD: ' + m.rows.map(r => r.name + ' LV' + r.level).join(' · '); $('goRank').textContent = G.squadSolo ? 'AI SQUAD RUNS ARE UNRANKED · PLAY ONLINE FOR THE LEADERBOARD' : 'SQUAD KILLS COUNT ON THE MULTIPLAYER LEADERBOARD'; }
-    awardRun(m, me);
+    awardRun(m, me); renderGoal();
     $('btnOverRestart').textContent = NET.role === 'host' ? 'BACK TO LOBBY' : 'RESTART';
     $('btnOverRestart').style.display = NET.role === 'client' ? 'none' : '';
     $('btnOverMenu').textContent = isMP() ? 'LEAVE' : 'MAIN MENU';
@@ -6487,9 +6712,11 @@ function rewKind(k) { try { const r = window.NEON_RIFT_REWARDS; if (r && r.kinds
 function rewardReady(kind) { try { const r = window.NEON_RIFT_REWARDS; return !!(r && r.ready(rewKind(kind))); } catch (e) { return false; } }
 function refreshAdRow() {
   const solo = state === 'gameover' && G.mode === 'solo' && NET.role === 'none' && !rewBusy;
-  const nRev = G.adRevives || 0, rv = solo && nRev < 2 && rewardReady(nRev ? 'revive2' : 'revive'), bs = solo && rewardReady('boost');
-  const rb = $('btnOverRevive'), lab = nRev ? '2' : '1';
-  if (rb.dataset.n !== lab) { rb.dataset.n = lab; rb.innerHTML = nRev ? '&#9654; REVIVE AGAIN<small>LAST CHANCE · HALF HEALTH · SHORT AD</small>' : '&#9654; REVIVE<small>WATCH A SHORT AD · FULL HEALTH</small>'; }
+  const left = Math.ceil(((G.reviveUntil || 0) - performance.now()) / 1000);
+  const nRev = G.adRevives || 0, rv = solo && nRev < 2 && left > 0 && rewardReady(nRev ? 'revive2' : 'revive'), bs = solo && rewardReady('boost');
+  const rb = $('btnOverRevive'), goal = G.goalShort ? ' · ' + G.goalShort : '';
+  const lab = (nRev ? '&#9654; REVIVE AGAIN<small>HALF HEALTH' : '&#9654; REVIVE<small>FULL HEALTH') + goal + ' · ' + Math.max(0, left) + 's</small>';
+  if (rb.dataset.n !== lab) { rb.dataset.n = lab; rb.innerHTML = lab; }
   const db = state === 'gameover' && NET.role === 'none' && !rewBusy && G.loot && !G.loot.doubled && G.loot.met > 0 && rewardReady('double');
   $('btnOverRevive').style.display = rv ? '' : 'none'; $('btnOverBoost').style.display = bs ? '' : 'none'; $('btnOverDouble').style.display = db ? '' : 'none';
   $('btnOverFriends').style.display = state === 'gameover' && NET.role === 'none' ? '' : 'none';
@@ -6504,7 +6731,7 @@ function watchReward(kind, onReward) {
 function adRevive() {
   if (state !== 'gameover' || G.mode !== 'solo' || (G.adRevives || 0) >= 2) return;
   const p = P, second = (G.adRevives || 0) >= 1;
-  Object.assign(G, { adRevived: true, adRevives: (G.adRevives || 0) + 1, ended: false, deathT: 0, slowT: 0, timeScale: 1, endStats: null });
+  Object.assign(G, { reviveUntil: 0, adRevived: true, adRevives: (G.adRevives || 0) + 1, ended: false, deathT: 0, slowT: 0, timeScale: 1, endStats: null });
   p.state = 'alive'; p.hp = second ? Math.ceil(p.maxHp * 0.5) : p.maxHp; p.shield = p.maxShield; p.iframes = 3; p.dashT = 0; p.bleedT = 0; p.reviveT = 0;
   for (const b of ebullets.arr) b.active = false;
   for (const e of query(p.x, p.y, 380)) { const dd = Math.sqrt(d2(e.x, e.y, p.x, p.y)) || 1; damageEnemy(e, 80 * p.S.dmgMul, false, (e.x - p.x) / dd * 700, (e.y - p.y) / dd * 700, p); }
@@ -6544,6 +6771,7 @@ function lbSubmit(m, me, tries) {
     .then(({ st, d }) => {
       if (st === 429 && (tries || 0) < 2) { setTimeout(() => lbSubmit(m, me, (tries || 0) + 1), 9000); return; }
       if (!d || !d.ok || !d.ranks || state !== 'gameover') return;
+      G.lbNext = d.next || null; G.lbScore = d.score; renderGoal();
       if (d.ranks.daily) { $('goRank').textContent = 'DAILY CHALLENGE · #' + d.ranks.daily + ' TODAY (' + fmtNum(d.score) + ')'; return; }
       const w = d.ranks.wave.week, sc = d.ranks.score.week;
       if (w || sc) $('goRank').textContent = 'THIS WEEK: #' + w + ' BEST WAVE · #' + sc + ' HIGH SCORE (' + fmtNum(d.score) + ')';
@@ -6696,10 +6924,17 @@ function awardRun(m, me) {
     pts = (me.kills || 0) * 150 + (me.mob || 0) * 10 + ((m.mode === 'pvp' ? me.kills : me.score) === best && best > 0 ? 1500 : 400);
   }
   if (G.squadSolo) pts *= 0.7;                   // bots do some of the work
+  pts *= 1 + prLoot();   // the harder the Rift pushed back, the bigger the loot (up to x2)
   if (isMP() && (m.rows || []).filter(r => r.id < BOT_ID0).length >= 2) pts *= 1.25;
   // after a revive the run ends again: only the extra progress counts
   const delta = pts - (G.lootPts || 0); G.lootPts = Math.max(pts, G.lootPts || 0);
-  const xp = delta > 0 ? Math.max(1, Math.round(delta / 100)) : 0, met = delta > 0 ? Math.max(1, Math.round(delta / 250)) : 0;
+  if (!G.streakDone && NET.role === 'none') {
+    G.streakDone = true; const now = Date.now(), st = META.streak || { n: 0, last: 0 };
+    st.n = now - st.last < 15 * 60000 ? st.n + 1 : 1; st.last = now; META.streak = st;
+  }
+  if (G.daily) Store.set('dailyPlayed', G.daily.day);
+  const stMul = NET.role === 'none' && META.streak ? 1 + Math.min(0.5, (META.streak.n - 1) * 0.1) : 1;
+  const xp = delta > 0 ? Math.max(1, Math.round(delta / 100)) : 0, met = delta > 0 ? Math.max(1, Math.round(delta / 250 * stMul)) : 0;
   const before = rankOf(META.xp);
   META.xp += xp; META.met += met;
   const feats = [];
@@ -6707,7 +6942,7 @@ function awardRun(m, me) {
   saveMeta();
   G.loot = { xp: (G.loot ? G.loot.xp : 0) + xp, met: (G.loot ? G.loot.met : 0) + met, doubled: false };
   const after = rankOf(META.xp);
-  let line = '+' + G.loot.met + ' ◆ METEORITES · +' + G.loot.xp + ' RIFT XP';
+  let line = '+' + G.loot.met + ' ◆ METEORITES · +' + G.loot.xp + ' RIFT XP' + ((G.prPeak || 1) >= 1.05 ? ' · PRESSURE ×' + G.prPeak.toFixed(1) + ' +' + Math.round(100 * prLoot()) + '%' : '') + (stMul > 1 ? ' · STREAK x' + META.streak.n + ' +' + Math.round((stMul - 1) * 100) + '%' : '');
   if (feats.length) line += ' · ' + feats.map(f => f.name + ' +' + f.met + ' ◆').join(' · ');
   const el = $('goLoot'); if (el) el.textContent = line;
   if (after.i > before.i) setTimeout(() => toast('RANK UP — ' + after.name + ' · NEW ARMORY ITEMS', C.gold), 900);
@@ -6796,6 +7031,52 @@ function applyBoosts(p) {
   if (b.b_luck) { G.luckyUntil = 5; used.push('LUCKY DROPS'); }
   if (used.length) { META.boosts = {}; saveMeta(); setTimeout(() => toast('BOOSTS ACTIVE: ' + used.join(' · '), C.gold), 1200); }
 }
+// ----- results: the next goal (personal best, leaderboard spot, rank up, run streak, daily) -----
+function renderGoal() {
+  const el = $('goGoal'); if (!el) return;
+  G.goalShort = ''; let txt = '', hot = false;
+  const s = G.endStats, pb = G.prevBest;
+  if (state === 'gameover' && G.mode === 'solo' && s) {
+    const nx = G.lbNext && (G.daily ? G.lbNext.daily : G.lbNext.score);
+    if (nx && G.lbScore != null && nx.value > G.lbScore) {
+      const gap = nx.value - G.lbScore;
+      txt = fmtNum(gap) + ' POINTS TO PASS ' + nx.name + ' FOR #' + nx.rank + (G.daily ? ' TODAY' : ' THIS WEEK');
+      if (gap <= Math.max(1500, G.lbScore * 0.35)) { hot = true; G.goalShort = 'TAKE #' + nx.rank; }
+    }
+    if (!txt && pb && !G.record && pb.wave > 0 && s.wave >= pb.wave - 2) {
+      const w = pb.wave - s.wave; txt = w <= 0 ? 'SAME WAVE AS YOUR BEST — SURVIVE ' + fmtTime(Math.max(0, pb.time - s.time)) + ' MORE FOR A RECORD' : 'ONLY ' + w + ' WAVE' + (w > 1 ? 'S' : '') + ' FROM YOUR PERSONAL BEST';
+      hot = true; G.goalShort = 'BEAT YOUR BEST';
+    }
+  }
+  if (!txt) {
+    const r = rankOf(META.xp);
+    if (r.to && r.to - META.xp <= Math.max(40, (r.to - r.from) * 0.25)) { txt = fmtNum(r.to - META.xp) + ' RIFT XP TO RANK ' + (r.i + 2) + ' · ' + RANKS[r.i + 1][1] + ' — ONE MORE RUN'; }
+  }
+  if (!txt && META.streak && META.streak.n >= 2) txt = 'RUN STREAK x' + META.streak.n + ' · PLAY AGAIN WITHIN 15 MIN FOR +' + Math.min(50, META.streak.n * 10) + '% METEORITES';
+  if (!txt && !G.daily && Store.get('dailyPlayed', '') !== dailyToday().day) txt = 'TODAY’S DAILY CHALLENGE: ' + DAILY_MODS[dailyToday().mod].name + ' — NOT PLAYED YET';
+  el.textContent = txt; el.classList.toggle('hot', hot);
+}
+// ----- menus always fit the screen (phones in landscape, small laptops): shrink instead of scrolling -----
+function fitScreen() {
+  const name = Object.keys(screens).find(k => screens[k].classList.contains('show')); if (!name) return;
+  const el = screens[name], inner = el.firstElementChild; if (!inner || !inner.classList.contains('inner')) return;
+  // Shrink with the CSS 'scale' property: the layout stays exactly as designed (zoom re-flowed it and cut
+  // columns off), then negative margins give the freed space back so the screen does not scroll.
+  const reset = () => { if (inner.style.scale) { inner.style.scale = ''; inner.style.margin = ''; } };
+  if (inner.style.zoom) inner.style.zoom = '';
+  if (name === 'how' || name === 'lobby') { reset(); return; }   // long pages (guide, lobby with class picker): full size, they scroll
+  const nh = inner.offsetHeight, nw = inner.offsetWidth, cs = getComputedStyle(el);
+  const ah = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2, aw = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+  const k = Math.max(0.5, Math.min(1, ah / nh, aw / nw));
+  if (k >= 0.995) { reset(); return; }
+  const v = k.toFixed(3);
+  if (inner.style.scale === v) return;
+  inner.style.scale = v;
+  inner.style.margin = (-nh * (1 - k) / 2).toFixed(1) + 'px auto';   // only the height is given back: widths keep their layout
+}
+window.addEventListener('resize', () => setTimeout(fitScreen, 60));
+window.addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+setInterval(() => { if (!document.hidden && state !== 'playing') fitScreen(); }, 700);
 // ----- class screen extras: run type, bots, callsign -----
 function refreshClassExtras() {
   $('btnCallsign').textContent = 'CALLSIGN: ' + (Store.get('nameSet', false) && settings.name ? settings.name : 'SET');
@@ -7012,6 +7293,7 @@ wireBtn('btnOverBoost', () => watchReward('boost', adHeadStart));
 wireBtn('btnMatchLobby', backToLobby);
 wireBtn('btnMatchMenu', toMenu);
 wireBtn('btnHost', () => { goFullscreen(); netConnect('host'); });
+wireBtn('mpBusyCancel', () => { netClose(); netConnect.retried = false; mpBusy(false); setMpStatus(''); });
 wireBtn('btnJoin', () => { goFullscreen(); netConnect('join'); });
 wireBtn('btnMPBack', () => { netClose(); showScreen('menu'); });
 wireBtn('btnStart', hostStartMatch);
